@@ -1,0 +1,67 @@
+rules_version = '2';
+// Ekibim – Firestore güvenlik kuralları
+// Giriş/çıkış kayıtlarını SADECE sunucu (Cloud Functions) yazar; telefon doğrudan yazamaz.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin()  { return signedIn() && request.auth.token.admin == true; }
+    function myEmp()    { return signedIn() ? request.auth.token.emp : null; }
+
+    // Personel kartları: yönetici her şeyi; personel yalnızca kendi kartını okur
+    match /employees/{empId} {
+      allow read: if isAdmin() || empId == myEmp();
+      allow write: if isAdmin();
+      // personel sadece bildirim jetonunu güncelleyebilir
+      allow update: if empId == myEmp()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fcmToken']);
+    }
+
+    // İş yeri alanları (yöneticinin haritada çizdiği çokgenler)
+    match /sites/{siteId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Vardiya planları: employees/{empId} için haftalık plan
+    match /shifts/{shiftId} {
+      allow read: if isAdmin() || resource.data.employeeId == myEmp();
+      allow write: if isAdmin();
+    }
+
+    // Giriş/çıkış kayıtları: istemci yazamaz
+    match /attendance/{id} {
+      allow read: if isAdmin() || resource.data.employeeId == myEmp();
+      allow write: if false;
+    }
+
+    // Talepler (izin, avans, fazla mesai…)
+    match /requests/{id} {
+      allow read: if isAdmin() || resource.data.employeeId == myEmp();
+      allow create: if myEmp() != null
+        && request.resource.data.employeeId == myEmp()
+        && request.resource.data.status == 'wait'
+        && request.resource.data.type is string
+        && request.resource.data.from is string
+        && request.resource.data.to is string
+        && request.resource.data.to >= request.resource.data.from;
+      allow delete: if resource.data.employeeId == myEmp() && resource.data.status == 'wait';
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decidedBy','decidedAt']);
+    }
+
+    // Uygulama içi bildirimler
+    match /notifications/{id} {
+      allow read: if isAdmin() || resource.data.employeeId == myEmp();
+      allow update: if resource.data.employeeId == myEmp()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create, delete: if isAdmin();
+    }
+
+    // KVKK açık rıza / aydınlatma onayları
+    match /consents/{uid} {
+      allow read: if isAdmin() || request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}

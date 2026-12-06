@@ -3,81 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ekibim – Devam Takip</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>Ekibim</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: shipped mobile product, calm and efficient, Turkish office tool
    IDEA: a time card punched at the door — the clock-in button is the hero
    PICTURE: big round punch dial on the home screen with live clock and today's hours
    COLOUR/TYPE: cobalt #1f4fd1 dominant, ice support, coral accent; Figtree
-   LAYOUT: app shell max 480px, top bar, slide-in drawer, stacked cards */
+   LAYOUT: app shell max 480px, top bar, slide-in drawer, stacked cards; full-screen onboarding */
 :root{color-scheme:light dark;--bg:light-dark(#eef2fb,#0c1220);--card:light-dark(#fff,#151d31);--ink:light-dark(#0f1a33,#e8edf9);--mut:light-dark(#5b6782,#9aa6c2);--pri:light-dark(#1f4fd1,#5b84ff);--pri2:light-dark(#e3eaff,#1d2b52);--acc:#ff6a4d;--ok:light-dark(#127a4a,#4fd497);--line:light-dark(#dfe5f2,#253150)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;background:var(--bg)}
 .card{background:var(--card);border-radius:18px;padding:16px;margin:0 16px 14px;box-shadow:0 1px 0 var(--line)}
 h2{font-size:22px;margin:0 0 4px;line-height:1.15}
 .mut{color:var(--mut);font-size:14px}
-.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;background:var(--pri);color:#fff}
-.btn.ghost{background:var(--pri2);color:var(--pri)}
-.btn.no{background:light-dark(#ffe6e0,#3a1d18);color:#d2401f}
+.btn{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;background:var(--pri);color:#fff}
+.btn.wide{width:100%}.btn.ghost{background:var(--pri2);color:var(--pri)}.btn.no{background:light-dark(#ffe6e0,#3a1d18);color:#d2401f}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
 .t-ok{background:light-dark(#dcf5e8,#123a28);color:var(--ok)}.t-wait{background:light-dark(#fff1d6,#3a2d10);color:light-dark(#9a5b00,#ffc566)}.t-no{background:light-dark(#ffe6e0,#3a1d18);color:#e0512f}.t-off{background:var(--pri2);color:var(--mut)}
+.fm label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.fm input,.fm select,.fm textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+.err{color:#e0512f;font-size:14px;min-height:20px;margin-top:6px}
+.demo{background:light-dark(#fff1d6,#3a2d10);color:light-dark(#7a4a00,#ffd590);font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
 </style>
 </head>
 <body>
 <div class="app">
+<div class="demo" id="demoBar" hidden>Deneme modu · sunucuya bağlı değil, veriler sadece bu telefonda</div>
 
+<style>
+.ob{min-height:calc(100vh - 30px);display:flex;flex-direction:column;padding:28px 22px 24px}
+.ob[hidden]{display:none}
+.ob .hero{flex:1;display:grid;place-items:center;text-align:center;padding:20px 0}
+.ob h1{font-size:30px;line-height:1.1;margin:18px 0 8px;text-wrap:balance}
+.ob p{color:var(--mut);margin:0 auto;max-width:34ch}
+.steps{display:flex;gap:6px;justify-content:center;margin-bottom:18px}
+.steps i{width:28px;height:5px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--pri)}
+.ph{display:flex;gap:8px}.ph span{display:grid;place-items:center;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700}
+.code{letter-spacing:.5em;text-align:center;font-size:24px!important;font-weight:800}
+.kvkk{background:var(--card);border-radius:14px;padding:14px;max-height:42vh;overflow-y:auto;font-size:14.5px;line-height:1.55;margin:12px 0}
+.kvkk h3{font-size:15px;margin:10px 0 4px}
+.chk{display:flex!important;gap:10px;align-items:flex-start;font-weight:600}
+.chk input{width:24px!important;min-height:24px!important;flex:none;margin-top:2px}
+</style>
+<section class="ob" id="ob-welcome" hidden>
+  <div class="hero"><div>
+    <svg width="96" height="96" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1f4fd1"/><circle cx="22" cy="22" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M22 14v8l5 4" stroke="#ff6a4d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <h1>Ekibim'e hoş geldin</h1>
+    <p>Giriş ve çıkışlarını iş yerinde tek dokunuşla yap, izin ve diğer taleplerini buradan gönder.</p>
+  </div></div>
+  <button class="btn wide" data-ob="phone">Başla</button>
+</section>
+
+<section class="ob fm" id="ob-phone" hidden>
+  <div class="steps"><i class="on"></i><i></i><i></i><i></i></div>
+  <h2>Telefon numaran</h2>
+  <p class="mut" style="margin:0">Yöneticinin seni kaydettiği numarayı yaz. Bu numaraya bir doğrulama kodu göndereceğiz.</p>
+  <label for="phone">Cep telefonu</label>
+  <div class="ph"><span>+90</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5XX XXX XX XX" maxlength="14"></div>
+  <div class="err" id="phoneErr"></div>
+  <div id="recaptcha"></div>
+  <div style="margin-top:auto"><button class="btn wide" id="sendCode">Kod gönder</button></div>
+</section>
+
+<section class="ob fm" id="ob-code" hidden>
+  <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  <h2>Doğrulama kodu</h2>
+  <p class="mut" style="margin:0" id="codeInfo"></p>
+  <label for="code">6 haneli kod</label>
+  <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <div class="err" id="codeErr"></div>
+  <button class="btn ghost wide" id="resend" style="margin-top:6px">Kodu tekrar gönder</button>
+  <div style="margin-top:auto;display:grid;gap:10px"><button class="btn wide" id="verify">Doğrula</button><button class="btn ghost wide" data-ob="phone">Numarayı değiştir</button></div>
+</section>
+
+<section class="ob fm" id="ob-consent" hidden>
+  <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+  <h2>Kişisel verilerin</h2>
+  <div class="kvkk" tabindex="0">
+    <p class="mut" style="margin:0 0 6px;max-width:none">Örnek metin — kullanmadan önce bir hukukçuya kontrol ettirin.</p>
+    <h3>Hangi verileri alıyoruz?</h3>Adın, telefon numaran, giriş/çıkış saatlerin ve <b>sadece giriş ya da çıkış düğmesine bastığın anda</b> telefonunun konumu. Uygulama seni sürekli takip etmez, arka planda konum almaz.
+    <h3>Neden?</h3>Çalışma sürelerinin kaydı ve giriş/çıkışın iş yerinde yapıldığının doğrulanması için.
+    <h3>Kimler görür?</h3>İşvereninin yetkili yöneticileri. Veriler üçüncü kişilerle paylaşılmaz.
+    <h3>Ne kadar saklanır?</h3>İş ilişkisi ve yasal saklama süreleri boyunca.
+    <h3>Hakların</h3>6698 sayılı KVKK'nın 11. maddesi kapsamındaki haklarını kullanmak için işverenine başvurabilirsin.
+  </div>
+  <label class="chk"><input type="checkbox" id="consentChk"> Aydınlatma metnini okudum; giriş/çıkış anında konumumun alınmasını onaylıyorum.</label>
+  <div class="err" id="consentErr"></div>
+  <div style="margin-top:auto"><button class="btn wide" id="consentBtn">Devam</button></div>
+</section>
+
+<section class="ob" id="ob-loc" hidden>
+  <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="hero"><div>
+    <svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="50" fill="var(--pri2)"/><path d="M55 22c-13 0-23 10-23 23 0 17 23 41 23 41s23-24 23-41c0-13-10-23-23-23z" fill="#1f4fd1"/><circle cx="55" cy="45" r="9" fill="#fff"/></svg>
+    <h1>Konum izni</h1>
+    <p>Giriş/çıkış sadece iş yeri alanının içinde yapılabiliyor. Telefon izin sorduğunda <b>"Uygulamayı kullanırken"</b> seçeneğini seç.</p>
+    <div class="err" id="locErr"></div>
+  </div></div>
+  <button class="btn wide" id="locBtn">Konum iznini ver</button>
+</section>
+
+<div id="main" hidden>
 <style>
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 12px 10px;background:var(--bg)}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:transparent;display:grid;place-items:center;position:relative}
 .ib svg{width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .top .ttl{flex:1;font-weight:800;font-size:19px}
 .badge{position:absolute;top:2px;right:0;background:var(--acc);color:#fff;font-size:12px;font-weight:800;border-radius:99px;min-width:20px;padding:0 5px;line-height:20px}
-</style>
-<header class="top">
-  <button class="ib" id="menuBtn" aria-label="Menüyü aç"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-  <div class="ttl" id="ttl">Ana Ekran</div>
-  <button class="ib" id="bellBtn" aria-label="Bildirimler"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellN">0</span></button>
-</header>
-
-<style>
 .scrim{position:fixed;inset:0;background:#0008;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
 .drawer{position:fixed;top:0;bottom:0;left:0;width:min(84vw,340px);background:var(--card);z-index:21;transform:translateX(-105%);transition:transform .28s ease;display:flex;flex-direction:column;padding:18px 14px;overflow-y:auto}
 .open .scrim{opacity:1;pointer-events:auto}.open .drawer{transform:none}
 .logo{display:flex;align-items:center;gap:10px;margin:4px 6px 18px}
 .logo b{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--pri);line-height:1}
 .logo small{display:block;font-size:12.5px;color:var(--mut)}
-.nav-h{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--mut);font-size:14px;margin:16px 8px 6px}
+.nav-h{font-weight:700;color:var(--mut);font-size:14px;margin:16px 8px 6px}
 .nav{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:0;border-radius:12px;background:transparent;text-align:left;padding:0 12px;font-weight:600;font-size:16px;margin-bottom:4px}
 .nav[aria-current=page]{background:var(--pri2);color:var(--pri)}
 .nav .c{margin-left:auto}
 .ver{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding-top:20px}
 </style>
+<header class="top">
+  <button class="ib" id="menuBtn" aria-label="Menüyü aç"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <div class="ttl" id="ttl">Ana Ekran</div>
+  <button class="ib" id="bellBtn" aria-label="Bildirimler"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellN" hidden>0</span></button>
+</header>
 <div id="shell">
 <div class="scrim" id="scrim"></div>
-<nav class="drawer" id="drawer" aria-label="Ana menü">
+<nav class="drawer" aria-label="Ana menü">
   <div class="logo">
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1f4fd1"/><circle cx="22" cy="22" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M22 14v8l5 4" stroke="#ff6a4d" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
     <div><b>Ekibim</b><small>Personel devam takip</small></div>
   </div>
   <button class="nav" data-go="home">Ana Ekran</button>
-  <div class="nav-h">Yönetici işlemleri</div>
+  <div class="adm"><div class="nav-h">Yönetici işlemleri</div>
   <button class="nav" data-go="staff">Personel Yönetimi</button>
-  <button class="nav" data-go="approve">Onay Bekleyen Talepler <span class="c tag t-wait" id="navWait"></span></button>
-  <button class="nav" data-go="reports">Raporlar</button>
+  <button class="nav" data-go="approve">Onay Bekleyen Talepler <span class="c tag t-wait" id="navWait" hidden></span></button>
+  <button class="nav" data-go="reports">Raporlar</button></div>
   <div class="nav-h">Personel işlemleri</div>
   <button class="nav" data-go="plan">Çalışma Planım</button>
   <button class="nav" data-go="mine">Taleplerim</button>
   <div class="nav-h">Kullanıcı işlemleri</div>
   <button class="nav" data-go="user">Kullanıcı İşlemlerim</button>
-  <div class="ver">v1.0.0 · Android</div>
+  <div class="ver">v2.0.0</div>
 </nav>
 </div>
 
@@ -85,37 +158,36 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.15}
 .view{display:none;padding-bottom:40px}.view.on{display:block;animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 .hello{padding:0 20px 12px}
-.dial{display:grid;place-items:center;padding:20px 0 8px}
+.dial{display:grid;place-items:center;padding:16px 0 8px}
 .punch{width:min(62vw,230px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#4f78ee,#1f4fd1 60%,#173da6);color:#fff;box-shadow:0 18px 40px -12px #1f4fd199,inset 0 -8px 0 #0002;display:grid;place-content:center;gap:2px;text-align:center}
 .punch.in{background:radial-gradient(circle at 35% 30%,#ff8d75,#ff6a4d 60%,#d94a2e);box-shadow:0 18px 40px -12px #ff6a4d99,inset 0 -8px 0 #0002}
+.punch.busy{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.96)}}
 .punch .clk{font-size:clamp(34px,10vw,44px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.punch .lbl{font-weight:700;font-size:16px}
-.punch .sub{font-size:13px;opacity:.85}
+.punch .lbl{font-weight:700;font-size:16px}.punch .sub{font-size:13px;opacity:.85}
+.where{display:flex;gap:10px;align-items:center;margin:0 16px 14px;background:var(--card);border-radius:14px;padding:10px 14px;font-size:14.5px}
+.where i{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}.where i.ok{background:var(--ok)}.where i.no{background:var(--acc)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 16px 14px}
 .stat{background:var(--card);border-radius:16px;padding:12px;text-align:center}
-.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;color:var(--mut)}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:var(--mut)}
 .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 16px 14px}
 .q{background:var(--card);border:0;border-radius:16px;padding:14px;text-align:left;min-height:84px;position:relative;font-weight:700}
-.q small{display:block;font-weight:500;color:var(--mut);font-size:13px}
-.q .badge{top:10px;right:10px}
-.log li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
-.log{list-style:none;margin:0;padding:0}.log li:last-child{border:0}
+.q small{display:block;font-weight:500;color:var(--mut);font-size:13px}.q .badge{top:10px;right:10px}
+.log{list-style:none;margin:0;padding:0}.log li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.log li:last-child{border:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 <main>
 <section class="view on" id="v-home">
   <div class="hello"><h2 id="helloT">Merhaba</h2><div class="mut" id="today"></div></div>
   <div class="dial"><button class="punch" id="punch"><span class="lbl" id="pLbl">Giriş yap</span><span class="clk" id="clock">--:--</span><span class="sub" id="pSub">Mesaiye başlamak için dokun</span></button></div>
-  <div class="stats">
-    <div class="stat"><b id="sIn">0</b><span>İş başında</span></div>
-    <div class="stat"><b id="sLate">0</b><span>Geç kalan</span></div>
-    <div class="stat"><b id="sOff">0</b><span>İzinli</span></div>
-  </div>
+  <div class="where"><i id="wDot"></i><span id="wTxt">İş yeri alanı: konum kontrol edilmedi</span></div>
+  <div class="stats adm"><div class="stat"><b id="sIn">0</b><span>İş başında</span></div><div class="stat"><b id="sLate">0</b><span>Geç kalan</span></div><div class="stat"><b id="sOff">0</b><span>İzinli</span></div></div>
   <div class="quick">
     <button class="q" data-go="mine" data-new="1">Yeni talep<small>İzin, avans, mesai</small></button>
-    <button class="q" data-go="approve">Onay bekleyen<small>Ekibinden gelenler</small><span class="badge" id="qWait">0</span></button>
+    <button class="q adm" data-go="approve">Onay bekleyen<small>Ekibinden gelenler</small><span class="badge" id="qWait" hidden>0</span></button>
+    <button class="q staffonly" data-go="plan">Çalışma planım<small>Bu haftaki vardiyalar</small></button>
   </div>
-  <div class="card"><b>Bugünkü hareketlerim</b><ul class="log" id="log"></ul></div>
+  <div class="card"><b>Son hareketlerim</b><ul class="log" id="log"></ul></div>
 </section>
 
 <style>
@@ -123,60 +195,41 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.15}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:38px;padding:0 14px;font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
-.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border:0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
 .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
 .row .nm{flex:1}.row .nm b{display:block;font-size:15.5px}.row .nm span{font-size:13.5px;color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:24px 0}
+.req .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.req p{margin:6px 0 12px;font-size:15px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bars .br{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.bars .tr{height:12px;border-radius:99px;background:var(--pri2);overflow:hidden}.bars .fl{height:100%;border-radius:99px;background:var(--pri)}.bars .fl.a{background:var(--acc)}
+.big{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
+.day{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.day:last-child{border:0}
+.day .d{font-weight:800;font-size:15px;line-height:1.1}.day .d small{display:block;font-weight:500;color:var(--mut)}
+.day.now{background:var(--pri2);margin:0 -16px;padding:12px 16px;border-radius:12px}
+.wk{display:flex;justify-content:space-between;align-items:center;margin:0 16px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 <section class="view" id="v-staff">
   <input class="srch" id="q" type="search" placeholder="Personel ara…" aria-label="Personel ara">
   <div class="chips" id="fchips"></div>
-  <div class="card" id="staffList"></div>
+  <div class="card" id="staffList"><div class="empty">Yükleniyor…</div></div>
+  <p class="mut" style="margin:0 20px">Yeni personel ekleme ve iş yeri alanı çizme yönetim panelinden yapılır.</p>
 </section>
-
-<style>
-.req .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.req p{margin:6px 0 12px;font-size:15px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-</style>
 <section class="view" id="v-approve"><div id="apList"></div></section>
-
-<style>
-.bars .br{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
-.bars .tr{height:12px;border-radius:99px;background:var(--pri2);overflow:hidden}
-.bars .fl{height:100%;border-radius:99px;background:var(--pri)}
-.bars .fl.a{background:var(--acc)}
-.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.big{font-size:40px;font-weight:800;line-height:1;margin:6px 0}
-</style>
 <section class="view" id="v-reports">
-  <div class="card"><div class="mut">Bu ay devam oranı</div><div class="big" id="rate">%0</div><div class="mut" id="rateSub"></div></div>
+  <div class="card"><div class="mut">Bu ay devam oranı</div><div class="big">%94,2</div><div class="mut">Örnek veri · ayrıntılı raporlar yönetim panelinde</div></div>
   <div class="card bars"><b>Haftalık çalışılan saat</b><div id="weekBars"></div></div>
   <div class="card bars"><b>Bu ay geç kalma (gün)</b><div id="lateBars"></div></div>
 </section>
-
-<style>
-.day{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.day:last-child{border:0}
-.day .d{font-weight:800;font-size:15px;line-height:1.1}.day .d small{display:block;font-weight:500;color:var(--mut)}
-.day.now{background:var(--pri2);margin:0 -16px;padding:12px 16px;border-radius:12px}
-.wk{display:flex;justify-content:space-between;align-items:center;margin:0 16px 12px}
-</style>
 <section class="view" id="v-plan">
   <div class="wk"><button class="btn ghost" id="pPrev" aria-label="Önceki hafta">‹</button><b id="wkT"></b><button class="btn ghost" id="pNext" aria-label="Sonraki hafta">›</button></div>
   <div class="card" id="planList"></div>
+  <p class="mut" style="margin:0 20px">Örnek plan · gerçek vardiyalar yönetim panelinden girilecek.</p>
 </section>
-
-<style>
-.fm label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-.fm input,.fm select,.fm textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
-.fm textarea{min-height:80px;resize:vertical}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.err{color:#e0512f;font-size:14px;min-height:20px;margin-top:6px}
-</style>
 <section class="view" id="v-mine">
-  <div style="padding:0 16px 12px"><button class="btn" id="newBtn" style="width:100%">+ Yeni talep oluştur</button></div>
+  <div style="padding:0 16px 12px"><button class="btn wide" id="newBtn">+ Yeni talep oluştur</button></div>
   <form class="card fm" id="reqForm" hidden>
     <b>Yeni talep</b>
     <label for="fType">Talep türü</label>
@@ -188,27 +241,22 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.15}
   </form>
   <div id="myList"></div>
 </section>
-
 <section class="view" id="v-user">
-  <div class="card" style="display:flex;gap:14px;align-items:center"><div class="av" style="background:#1f4fd1;width:56px;height:56px;font-size:20px">EY</div><div><b style="font-size:18px">Elif Yıldız</b><div class="mut">Vardiya amiri · Merkez şube</div></div></div>
-  <form class="card fm" id="pwForm">
-    <b>Şifre değiştir</b>
-    <label for="pw1">Mevcut şifre</label><input id="pw1" type="password" autocomplete="current-password">
-    <label for="pw2">Yeni şifre</label><input id="pw2" type="password" autocomplete="new-password">
-    <div class="err" id="pwErr"></div>
-    <button class="btn" style="width:100%">Kaydet</button>
-  </form>
-  <div class="card fm"><b>Bildirimler</b>
-    <label style="display:flex;justify-content:space-between;align-items:center;font-weight:500">Talep onaylandığında bildir <input type="checkbox" checked style="width:24px;min-height:24px"></label>
-    <label style="display:flex;justify-content:space-between;align-items:center;font-weight:500">Vardiya hatırlatması <input type="checkbox" checked style="width:24px;min-height:24px"></label>
+  <div class="card" style="display:flex;gap:14px;align-items:center"><div class="av" style="background:#1f4fd1;width:56px;height:56px;font-size:20px" id="uIni">–</div><div><b style="font-size:18px" id="uName">–</b><div class="mut" id="uSub"></div></div></div>
+  <div class="card"><b>İş yeri alanım</b><div class="mut" id="uSite" style="margin-top:4px"></div>
+    <button class="btn ghost wide demoonly" id="resetSite" style="margin-top:10px">Deneme alanını sıfırla</button></div>
+  <div class="card"><b>Gizlilik</b><p class="mut" style="margin:4px 0 0">Konumun sadece giriş/çıkış düğmesine bastığında alınır. Arka planda takip yapılmaz.</p></div>
+  <div style="padding:0 16px;display:grid;gap:10px">
+    <button class="btn ghost wide" id="logout">Oturumu kapat</button>
+    <button class="btn no wide demoonly" id="reset">Deneme verilerini sıfırla</button>
   </div>
-  <div style="padding:0 16px"><button class="btn no" id="reset" style="width:100%">Örnek verileri sıfırla</button></div>
 </section>
 </main>
+</div>
 
 <style>
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;transition:transform .25s;max-width:90vw}
-.toast.on{transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;transition:transform .25s;width:max-content;max-width:90vw}
+.toast.on{transform:translate(-50%,0)}.toast.bad{background:#d2401f;color:#fff}
 .sheet{position:fixed;inset:0;z-index:25;display:none;align-items:flex-end;justify-content:center;background:#0008}
 .sheet.on{display:flex}
 .sheet .in{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 18px 28px;max-height:70vh;overflow-y:auto}
@@ -216,132 +264,9 @@ h2{font-size:22px;margin:0 0 4px;line-height:1.15}
 <div class="sheet" id="notif" role="dialog" aria-label="Bildirimler"><div class="in"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Bildirimler</b><button class="btn ghost" id="nClose">Kapat</button></div><ul class="log" id="nList"></ul></div></div>
 <div class="toast" id="toast" role="status"></div>
 </div>
-
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');
-const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})};
-const cols=['#1f4fd1','#ff6a4d','#0f8a6a','#8a5cf6','#d48a00','#2b8fd6','#c2416b'];
-const SEED={
- staff:[['Ahmet Kaya','Depo','in','08:02'],['Zeynep Arslan','Muhasebe','in','08:47'],['Mehmet Demir','Satış','off',''],['Ayşe Çelik','İnsan kaynakları','in','07:58'],['Can Öztürk','Depo','late','09:21'],['Selin Aydın','Satış','out',''],['Burak Şahin','Lojistik','in','08:05'],['Deniz Koç','Muhasebe','off',''],['Emre Yılmaz','Lojistik','late','09:05'],['Gizem Polat','Satış','in','08:10']],
- approve:[{id:1,who:'Can Öztürk',type:'Yıllık izin',from:'2026-12-14',to:'2026-12-16',note:'Aile ziyareti'},{id:2,who:'Zeynep Arslan',type:'Fazla mesai',from:'2026-12-05',to:'2026-12-05',note:'Ay sonu kapanışı, 3 saat'},{id:3,who:'Emre Yılmaz',type:'Mazeret izni',from:'2026-12-08',to:'2026-12-08',note:'Hastane randevusu'}],
- mine:[{id:11,type:'Yıllık izin',from:'2026-12-24',to:'2026-12-26',note:'Yılbaşı',st:'wait'},{id:12,type:'Avans',from:'2026-11-20',to:'2026-11-20',note:'',st:'ok'},{id:13,type:'Mazeret izni',from:'2026-11-03',to:'2026-11-03',note:'',st:'no'}],
- log:[],inAt:null,notif:['Zeynep Arslan fazla mesai talebi gönderdi','Avans talebin onaylandı','Pazartesi vardiyan 08:00’de başlıyor']
-};
-let S;
-try{S=JSON.parse(localStorage.getItem('ekibim'))}catch(e){}
-if(!S||!S.staff)S=JSON.parse(JSON.stringify(SEED));
-const save=()=>{try{localStorage.setItem('ekibim',JSON.stringify(S))}catch(e){}};
-const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)};
-const titles={home:'Ana Ekran',staff:'Personel Yönetimi',approve:'Onay Bekleyen Talepler',reports:'Raporlar',plan:'Çalışma Planım',mine:'Taleplerim',user:'Kullanıcı İşlemlerim'};
-const stTag={in:['İş başında','t-ok'],late:['Geç kaldı','t-wait'],off:['İzinli','t-off'],out:['Gelmedi','t-no']};
-const rqTag={wait:['Bekliyor','t-wait'],ok:['Onaylandı','t-ok'],no:['Reddedildi','t-no']};
-
-let cur='home';
-function go(v){
-  if(!titles[v])v='home';
-  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
-  document.querySelectorAll('.nav').forEach(n=>n.dataset.go===v?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
-  $('#ttl').textContent=titles[v];
-  $('#shell').classList.remove('open');
-  try{if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}catch(e){}cur=v;
-  window.scrollTo(0,0);render();
-}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;go(b.dataset.go);if(b.dataset.new)openForm()});
-$('#menuBtn').onclick=()=>$('#shell').classList.add('open');
-$('#scrim').onclick=()=>$('#shell').classList.remove('open');
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
-addEventListener('keydown',e=>{if(e.key==='Escape'){$('#shell').classList.remove('open');$('#notif').classList.remove('on')}});
-
-/* home */
-function tick(){const d=new Date();$('#clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
-  if(S.inAt){const m=Math.floor((Date.now()-S.inAt)/60000);$('#pSub').textContent=`${Math.floor(m/60)} sa ${m%60} dk çalıştın`}}
-$('#punch').onclick=()=>{const d=new Date(),t=pad(d.getHours())+':'+pad(d.getMinutes());
-  if(S.inAt){S.log.unshift(['Çıkış',t]);S.inAt=null;toast('Çıkış kaydedildi · '+t)}else{S.log.unshift(['Giriş',t]);S.inAt=Date.now();toast('Giriş kaydedildi · '+t)}
-  save();render()};
-
-let filt='all';
-const filters=[['all','Tümü'],['in','İş başında'],['late','Geç kalan'],['off','İzinli'],['out','Gelmedi']];
-$('#q').oninput=()=>renderStaff();
-function renderStaff(){
-  $('#fchips').innerHTML=filters.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k}">${l}</button>`).join('');
-  const q=$('#q').value.toLocaleLowerCase('tr');
-  const rows=S.staff.filter(s=>(filt==='all'||s[2]===filt)&&(s[0]+' '+s[1]).toLocaleLowerCase('tr').includes(q));
-  $('#staffList').innerHTML=rows.length?rows.map(s=>{const i=S.staff.indexOf(s),ini=s[0].split(' ').map(w=>w[0]).join('');const[t,c]=stTag[s[2]];
-    return `<div class="row"><div class="av" style="background:${cols[i%cols.length]}">${esc(ini)}</div><div class="nm"><b>${esc(s[0])}</b><span>${esc(s[1])}${s[3]?' · giriş '+esc(s[3]):''}</span></div><span class="tag ${c}">${t}</span></div>`}).join(''):'<div class="empty">Eşleşen personel yok</div>';
-}
-$('#fchips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filt=b.dataset.f;renderStaff()}};
-
-function renderApprove(){
-  $('#apList').innerHTML=S.approve.length?S.approve.map(r=>`<div class="card req"><div class="top2"><div><b>${esc(r.who)}</b><div class="mut">${esc(r.type)} · ${fmtD(r.from)}${r.to!==r.from?' – '+fmtD(r.to):''}</div></div><span class="tag t-wait">Bekliyor</span></div><p>${esc(r.note||'Açıklama yok')}</p><div class="acts"><button class="btn no" data-ap="${r.id}" data-a="no">Reddet</button><button class="btn" data-ap="${r.id}" data-a="ok">Onayla</button></div></div>`).join(''):'<div class="card empty">Onay bekleyen talep kalmadı</div>';
-}
-$('#apList').onclick=e=>{const b=e.target.closest('[data-ap]');if(!b)return;const r=S.approve.find(x=>x.id==b.dataset.ap);
-  S.approve=S.approve.filter(x=>x!==r);const ok=b.dataset.a==='ok';S.notif.unshift(`${r.who} – ${r.type} ${ok?'onaylandı':'reddedildi'}`);save();render();toast(ok?'Talep onaylandı':'Talep reddedildi')};
-
-function bars(el,data,max,unit,acc){el.innerHTML=data.map(([l,v])=>`<div class="br"><span>${esc(l)}</span><div class="tr"><div class="fl${acc?' a':''}" style="width:${Math.round(v/max*100)}%"></div></div><span class="num">${v}${unit}</span></div>`).join('')}
-function renderReports(){
-  const pres=S.staff.filter(s=>s[2]==='in'||s[2]==='late').length;
-  $('#rate').textContent='%'+(94.2).toLocaleString('tr-TR');
-  $('#rateSub').textContent=`Bugün ${S.staff.length} kişiden ${pres} kişi iş başında`;
-  bars($('#weekBars'),[['Pazartesi',412],['Salı',405],['Çarşamba',398],['Perşembe',420],['Cuma',388],['Cumartesi',164]],440,' sa');
-  bars($('#lateBars'),[['Can Ö.',5],['Emre Y.',3],['Zeynep A.',2],['Selin A.',1]],6,'',true);
-}
-
-let wOff=0;
-const shifts=['08:00 – 17:00','08:00 – 17:00','12:00 – 21:00','08:00 – 17:00','08:00 – 17:00','09:00 – 13:00',null];
-function renderPlan(){
-  const t=new Date();t.setHours(0,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7)+wOff*7);
-  const end=new Date(mon);end.setDate(mon.getDate()+6);
-  $('#wkT').textContent=`${mon.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})} – ${end.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}`;
-  $('#planList').innerHTML=shifts.map((s,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);
-    const now=ymd(d)===ymd(t);const leave=S.mine.some(r=>r.st==='ok'&&r.type.includes('izin')&&ymd(d)>=r.from&&ymd(d)<=r.to);
-    return `<div class="day${now?' now':''}"><div class="d">${d.toLocaleDateString('tr-TR',{weekday:'short'})}<small>${d.getDate()} ${d.toLocaleDateString('tr-TR',{month:'short'})}</small></div><div>${leave?'İzinli':s?'<b>'+s+'</b><div class="mut">Merkez şube</div>':'<span class="mut">Hafta tatili</span>'}</div>${now?'<span class="tag t-ok">Bugün</span>':''}</div>`}).join('');
-}
-$('#pPrev').onclick=()=>{wOff--;renderPlan()};$('#pNext').onclick=()=>{wOff++;renderPlan()};
-
-function openForm(){const f=$('#reqForm');f.hidden=false;const d=ymd(new Date());if(!$('#fFrom').value){$('#fFrom').value=d;$('#fTo').value=d}$('#fType').focus()}
-$('#newBtn').onclick=openForm;
-$('#fCancel').onclick=()=>{$('#reqForm').hidden=true;$('#fErr').textContent=''};
-$('#reqForm').onsubmit=e=>{e.preventDefault();const from=$('#fFrom').value,to=$('#fTo').value||from;
-  if(!from){$('#fErr').textContent='Başlangıç tarihini seç';return}
-  if(to<from){$('#fErr').textContent='Bitiş, başlangıçtan önce olamaz';return}
-  S.mine.unshift({id:Date.now(),type:$('#fType').value,from,to,note:$('#fNote').value.trim(),st:'wait'});
-  $('#fNote').value='';$('#fErr').textContent='';$('#reqForm').hidden=true;save();render();toast('Talebin yöneticine gönderildi')};
-function renderMine(){
-  $('#myList').innerHTML=S.mine.length?S.mine.map(r=>{const[t,c]=rqTag[r.st];return `<div class="card req"><div class="top2"><div><b>${esc(r.type)}</b><div class="mut">${fmtD(r.from)}${r.to!==r.from?' – '+fmtD(r.to):''}</div></div><span class="tag ${c}">${t}</span></div>${r.note?`<p>${esc(r.note)}</p>`:''}${r.st==='wait'?`<button class="btn ghost" data-del="${r.id}" style="width:100%;margin-top:8px">Talebi geri çek</button>`:''}</div>`}).join(''):'<div class="card empty">Henüz talebin yok</div>';
-}
-$('#myList').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;S.mine=S.mine.filter(r=>r.id!=b.dataset.del);save();render();toast('Talep geri çekildi')};
-
-$('#pwForm').onsubmit=e=>{e.preventDefault();const a=$('#pw1').value,b=$('#pw2').value;
-  if(!a){$('#pwErr').textContent='Mevcut şifreni gir';return}if(b.length<6){$('#pwErr').textContent='Yeni şifre en az 6 karakter olmalı';return}
-  $('#pwErr').textContent='';$('#pw1').value=$('#pw2').value='';toast('Şifren güncellendi (prototip)')};
-$('#reset').onclick=()=>{S=JSON.parse(JSON.stringify(SEED));save();render();toast('Örnek veriler geri yüklendi')};
-
-$('#bellBtn').onclick=()=>{$('#nList').innerHTML=S.notif.length?S.notif.map(n=>`<li><span>${esc(n)}</span></li>`).join(''):'<li class="mut">Bildirim yok</li>';$('#notif').classList.add('on');S.seen=S.notif.length;save();render()};
-$('#nClose').onclick=()=>$('#notif').classList.remove('on');
-$('#notif').onclick=e=>{if(e.target.id==='notif')e.currentTarget.classList.remove('on')};
-
-function render(){
-  const n=S.approve.length;$('#qWait').textContent=n;$('#qWait').style.display=n?'':'none';$('#navWait').textContent=n||'';$('#navWait').style.display=n?'':'none';
-  const un=Math.max(0,S.notif.length-(S.seen||0));$('#bellN').textContent=un;$('#bellN').style.display=un?'':'none';
-  const p=$('#punch');p.classList.toggle('in',!!S.inAt);$('#pLbl').textContent=S.inAt?'Çıkış yap':'Giriş yap';if(!S.inAt)$('#pSub').textContent='Mesaiye başlamak için dokun';
-  $('#sIn').textContent=S.staff.filter(s=>s[2]==='in'||s[2]==='late').length;$('#sLate').textContent=S.staff.filter(s=>s[2]==='late').length;$('#sOff').textContent=S.staff.filter(s=>s[2]==='off').length;
-  $('#log').innerHTML=S.log.length?S.log.slice(0,8).map(([a,t])=>`<li><span>${a}</span><span class="num">${t}</span></li>`).join(''):'<li class="mut">Henüz giriş yapmadın</li>';
-  renderStaff();renderApprove();renderReports();renderPlan();renderMine();tick();
-}
-const d=new Date();$('#today').textContent=d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
-$('#helloT').textContent=(d.getHours()<12?'Günaydın':d.getHours()<18?'İyi günler':'İyi akşamlar')+', Elif';
-setInterval(tick,15000);
-window.onAndroidBack=()=>{
-  if($('#notif').classList.contains('on')){$('#notif').classList.remove('on');return true}
-  if($('#shell').classList.contains('open')){$('#shell').classList.remove('open');return true}
-  if(cur!=='home'){go('home');return true}
-  return false};
-go(location.hash.slice(1)||'home');
-}
-</script>
+<script src="js/config.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
