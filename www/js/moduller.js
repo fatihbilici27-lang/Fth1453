@@ -1,6 +1,6 @@
 /* Lento / kiriş ve Karataş / perde duvar modülleri */
 {
-const {S,$,nf,tl,esc,num,sv,save,cm,hd,vd,svgPng,deliver,KG,GN,gsum,update,fitBig}=window.SK;
+const SK=window.SK,{S,$,nf,tl,esc,num,sv,save,cm,hd,vd,svgPng,deliver,KG,GN,gsum,update,fitBig}=SK;
 GN.d="Diğer giderler";
 const CAPS=Object.keys(KG);
 
@@ -155,7 +155,7 @@ function bind(id,calc,render){const el=$(id);
 bind("m-lento",calcL,renderL);bind("m-karatas",calcK,renderK);
 
 /* Üst alan */
-function hero(){const m=S.mod;if(m==="lento"){const c=calcL(),it=S.L.items.find(x=>x.boy>0)||S.L.items[0];
+function hero(){const m=S.mod;if(m==="toplam"){if(window.SKTOP)window.SKTOP.hero();fitBig();return}if(m==="lento"){const c=calcL(),it=S.L.items.find(x=>x.boy>0)||S.L.items[0];
     $("bigl").textContent="Lento / kiriş · "+S.L.items.length+" eleman";$("bigv").textContent=tl(c.tot);$("bigs").textContent="Toplam boy "+nf(c.m)+" m";
     $("c1").textContent=nf(c.V)+" m³ beton";$("c2").textContent=nf(c.kg,0)+" kg demir";$("c3").textContent=nf(c.m)+" m kiriş";
     if(it){const o=lsvg(it);$("svH").setAttribute("viewBox","0 20 340 210");$("svH").innerHTML=o.g}}
@@ -173,43 +173,29 @@ function applyRef(t,on){let n=0;const b=on.find(x=>x.k==="beton"),d=on.find(x=>x
 
 /* PDF */
 async function makeModPdf(kind,tur,btn){const msg=$(kind==="lento"?"l-msg":"k-msg");btn.disabled=true;msg.textContent="PDF hazırlanıyor…";
-  try{const J=window.jspdf;if(!J||!window.SOKET_FONTS)throw new Error("PDF modülü yüklenemedi");
-    const doc=new J.jsPDF({unit:"mm",format:"a4"}),AT=window.jspdf_autotable,at=o=>(AT&&(AT.autoTable||AT.default))?(AT.autoTable||AT.default)(doc,o):doc.autoTable(o);
-    doc.addFileToVFS("hg-r.ttf",SOKET_FONTS.r);doc.addFont("hg-r.ttf","HG","normal");doc.addFileToVFS("hg-b.ttf",SOKET_FONTS.b);doc.addFont("hg-b.ttf","HG","bold");
-    const T=S.tk,teklif=tur==="teklif",W=210,M=14,Fo=w=>doc.setFont("HG",w||"normal"),tarih=new Date().toLocaleDateString("tr-TR");
-    const konu=kind==="lento"?"Lento / kiriş":"Karataş ve perde duvar",title=teklif?"FİYAT TEKLİFİ":"METRAJ ANALİZİ";
-    doc.setFillColor(255,230,0);doc.rect(0,0,W,32,"F");doc.setTextColor(18,18,17);
-    Fo("bold");doc.setFontSize(17);doc.text(T.firma||"",M,14);Fo();doc.setFontSize(10);if(T.tel)doc.text("Tel: "+T.tel,M,21);
-    Fo("bold");doc.setFontSize(18);doc.text(title,W-M,14,{align:"right"});Fo();doc.setFontSize(10);doc.text(`No: ${T.no}    Tarih: ${tarih}`,W-M,21,{align:"right"});
-    let y=42;const kv=(k,v)=>{if(!v)return;Fo("bold");doc.setFontSize(10.5);doc.text(k,M,y);Fo();doc.text(String(v),M+32,y);y+=6.5};
-    kv("Sayın",T.musteri);kv("İş",T.is||konu);kv("Kapsam",konu);if(teklif&&T.gun)kv("Geçerlilik",T.gun+" gün");y+=3;
-    const th={font:"HG",fontStyle:"bold",fillColor:[18,18,17],textColor:[255,230,0]},bs={font:"HG",fontSize:9.5,cellPadding:2,lineColor:[216,216,212],lineWidth:.2};
-    const H=(t,need=20)=>{if(y+need>272){doc.addPage();y=20}Fo("bold");doc.setFontSize(12.5);doc.text(t,M,y);y+=3};
+  try{const teklif=tur==="teklif",konu=kind==="lento"?"Lento / kiriş":"Karataş ve perde duvar",title=teklif?"FİYAT TEKLİFİ":"METRAJ ANALİZİ";
+    const c=SK.pdfNew(title,konu),{doc,at,M,W,T}=c,Fo=c.Fo,fk=teklif?SK.fac():1,ft=v=>tl(v*fk);
+    c.kv("Sayın",T.musteri);c.kv("İş",T.is||konu);c.kv("Kapsam",konu);if(teklif&&T.gun)c.kv("Geçerlilik",T.gun+" gün");c.y+=3;
     const costT=rows=>{const body=[];["m","i","d"].filter(g=>rows.some(r=>r[4]===g)).forEach(g=>{body.push([{content:GN[g],colSpan:5,styles:{fillColor:[255,230,0],fontStyle:"bold"}}]);
-        rows.filter(r=>r[4]===g).forEach(r=>body.push([r[0],nf(r[1]),r[2],tl(r[3]),tl(r[1]*r[3])]));
-        body.push([{content:GN[g]+" toplamı",colSpan:4,styles:{fontStyle:"bold"}},{content:tl(gsum(rows,g)),styles:{fontStyle:"bold",halign:"right"}}])});
-      at({startY:y,margin:{left:M,right:M},styles:bs,headStyles:th,theme:"grid",head:[["Kalem","Miktar","Birim","Birim fiyat","Tutar"]],body,columnStyles:{1:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});y=doc.lastAutoTable.finalY+8};
-    const img=async(id,info)=>{const e=$(id);if(!e)return;const a=await svgPng(e);if(!a)return;const iw=80,ih=iw*a.r;if(y+ih>270){doc.addPage();y=20}
-      doc.addImage(a.d,"PNG",M,y,iw,ih);if(info){Fo();doc.setFontSize(10);let yy=y+6;info.forEach(t=>{doc.text(t,M+iw+8,yy);yy+=6})}y+=ih+5};
+        rows.filter(r=>r[4]===g).forEach(r=>body.push([r[0],nf(r[1]),r[2],ft(r[3]),ft(r[1]*r[3])]));
+        body.push([{content:GN[g]+" toplamı",colSpan:4,styles:{fontStyle:"bold"}},{content:ft(gsum(rows,g)),styles:{fontStyle:"bold",halign:"right"}}])});
+      at({startY:c.y,margin:{left:M,right:M},styles:c.bs,headStyles:c.th,theme:"grid",head:[["Kalem","Miktar","Birim","Birim fiyat","Tutar"]],body,columnStyles:{1:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});c.y=doc.lastAutoTable.finalY+8};
+    const img=async(id,info)=>{const e=$(id);if(!e)return;const a=await svgPng(e);if(!a)return;const iw=80,ih=iw*a.r;if(c.y+ih>270){doc.addPage();c.y=20}
+      doc.addImage(a.d,"PNG",M,c.y,iw,ih);if(info){Fo();doc.setFontSize(10);let yy=c.y+6;info.forEach(t=>{doc.text(t,M+iw+8,yy);yy+=6})}c.y+=ih+5};
     let all=[];
-    if(kind==="lento"){for(let i=0;i<S.L.items.length;i++){const it=S.L.items[i],c=lcalc(it);if(!(it.boy>0))continue;all=all.concat(c.rows);
-        H(it.ad,80);y+=2;await img("lsv"+i,[`Boy: ${nf(it.boy)} m × ${nf(it.adet,0)} adet`,`Kesit: ${cm(it.g)} × ${cm(it.h)} cm`,`Etriye: Ø${it.ec} / ${cm(it.ea)} cm → ${nf(c.eKg)} kg`,`Düz donatı: ${nf(it.dn,0)}Ø${it.dc} → ${nf(c.dKg)} kg`,`Beton: ${nf(c.V,3)} m³`,`Demir toplam: ${nf(c.kg)} kg`]);costT(c.rows)}}
+    if(kind==="lento"){for(let i=0;i<S.L.items.length;i++){const it=S.L.items[i],q=lcalc(it);if(!(it.boy>0))continue;all=all.concat(q.rows);
+        c.H(it.ad,80);c.y+=2;await img("lsv"+i,[`Boy: ${nf(it.boy)} m × ${nf(it.adet,0)} adet`,`Kesit: ${cm(it.g)} × ${cm(it.h)} cm`,`Etriye: Ø${it.ec} / ${cm(it.ea)} cm → ${nf(q.eKg)} kg`,`Düz donatı: ${nf(it.dn,0)}Ø${it.dc} → ${nf(q.dKg)} kg`,`Beton: ${nf(q.V,3)} m³`,`Demir toplam: ${nf(q.kg)} kg`]);costT(q.rows)}}
     else{const a=kcalc(),b=pcalc(),k=S.K.kt,d=S.K.pd;all=a.rows.concat(b.rows);
-      H("Karataş duvar",100);y+=2;await img("ksv",[`A ${cm(k.A)} · B ${cm(k.B)} · C ${cm(k.C)} cm`,`D ${cm(k.D)} · F ${cm(k.F)} · H ${cm(k.H)} cm`,`Duvar uzunluğu: ${nf(k.L)} m`,`1 m hacim: ${nf(a.Vm,3)} m³`,`Toplam: ${nf(a.V)} m³`]);costT(a.rows);
-      H("Perde duvar",100);y+=2;await img("psv",[`Kalınlık ${cm(d.A)} · yükseklik ${cm(d.H)} cm`,`Temel ${cm(d.B)} × ${cm(d.C)} cm`,`Uzunluk: ${nf(d.L)} m`,`Beton: ${nf(b.V)} m³`,`Kalıp: ${nf(b.kal)} m² · Demir: ${nf(b.dkg)} kg`]);costT(b.rows)}
-    const tot=all.reduce((a,r)=>a+r[1]*r[3],0),kd=tot*(T.kdv||0)/100,rows=[["Malzeme toplamı",tl(gsum(all,"m"))],["İşçilik toplamı",tl(gsum(all,"i"))]];
-    if(gsum(all,"d"))rows.push(["Diğer giderler",tl(gsum(all,"d"))]);rows.push(["Ara toplam",tl(tot)]);if(T.kdv)rows.push(["KDV %"+nf(T.kdv,0),tl(kd)]);rows.push(["GENEL TOPLAM",tl(tot+kd)]);
-    if(y>235){doc.addPage();y=20}
-    at({startY:y,margin:{left:W-M-92,right:M},theme:"plain",styles:{font:"HG",fontSize:10.5,cellPadding:2},body:rows,columnStyles:{0:{fontStyle:"bold"},1:{halign:"right"}},
-      didParseCell:q=>{if(q.row.index===rows.length-1){q.cell.styles.fillColor=[255,230,0];q.cell.styles.fontStyle="bold";q.cell.styles.fontSize=12.5}}});y=doc.lastAutoTable.finalY+9;
-    if(T.not){H("Notlar ve şartlar");y+=3;Fo();doc.setFontSize(10);doc.splitTextToSize(T.not,W-2*M).forEach(l=>{if(y>280){doc.addPage();y=20}doc.text(l,M,y);y+=5});y+=4}
-    if(teklif){if(y>255){doc.addPage();y=20}y+=8;Fo("bold");doc.setFontSize(10);doc.text("Teklif veren",M+20,y,{align:"center"});doc.text("Onay (müşteri)",W-M-25,y,{align:"center"});
-      doc.setDrawColor(150);doc.line(M,y+16,M+45,y+16);doc.line(W-M-50,y+16,W-M,y+16)}
-    const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);Fo();doc.setFontSize(8.5);doc.setTextColor(120);doc.text(`${title} · ${konu} · ${T.no} · Sayfa ${i}/${n}`,W/2,290,{align:"center"})}
-    const nm=((teklif?"Teklif ":"Analiz ")+T.no+" "+(kind==="lento"?"Lento":"Karatas perde")).replace(/[^\p{L}\p{N} _-]/gu,"").trim()+".pdf";
-    msg.textContent=await deliver(doc.output("arraybuffer"),nm)}catch(e){msg.textContent="PDF oluşturulamadı: "+(e&&e.message||e)}btn.disabled=false}
+      c.H("Karataş duvar",100);c.y+=2;await img("ksv",[`A ${cm(k.A)} · B ${cm(k.B)} · C ${cm(k.C)} cm`,`D ${cm(k.D)} · F ${cm(k.F)} · H ${cm(k.H)} cm`,`Duvar uzunluğu: ${nf(k.L)} m`,`1 m hacim: ${nf(a.Vm,3)} m³`,`Toplam: ${nf(a.V)} m³`]);costT(a.rows);
+      c.H("Perde duvar",100);c.y+=2;await img("psv",[`Kalınlık ${cm(d.A)} · yükseklik ${cm(d.H)} cm`,`Temel ${cm(d.B)} × ${cm(d.C)} cm`,`Uzunluk: ${nf(d.L)} m`,`Beton: ${nf(b.V)} m³`,`Kalıp: ${nf(b.kal)} m² · Demir: ${nf(b.dkg)} kg`]);costT(b.rows)}
+    const tot=all.reduce((a,r)=>a+r[1]*r[3],0),kd=tot*fk*(T.kdv||0)/100,rows=[["Malzeme toplamı",ft(gsum(all,"m"))],["İşçilik toplamı",ft(gsum(all,"i"))]];
+    if(gsum(all,"d"))rows.push(["Diğer giderler",ft(gsum(all,"d"))]);rows.push(["Ara toplam",ft(tot)]);
+    if(!teklif&&SK.fac()!==1)rows.push(["Genel gider + kâr",tl(tot*(SK.fac()-1))],["Teklif bedeli (KDV hariç)",tl(tot*SK.fac())]);
+    if(T.kdv)rows.push(["KDV %"+nf(T.kdv,0),tl(kd)]);rows.push(["GENEL TOPLAM",tl(tot*fk+kd)]);c.tot(rows);
+    const ab=SK.pdfTail(c,teklif),nm=((teklif?"Teklif ":"Analiz ")+T.no+" "+(kind==="lento"?"Lento":"Karatas perde")).replace(/[^\p{L}\p{N} _-]/gu,"").trim()+".pdf";
+    msg.textContent=await deliver(ab,nm);SK.archiveAdd(tur,konu,tot*fk+kd)}catch(e){msg.textContent="PDF oluşturulamadı: "+(e&&e.message||e)}btn.disabled=false}
 
-function show(m){if(m==="lento")renderL();else if(m==="karatas")renderK()}
-window.SKMOD={hero,show,applyRef};
+function show(m){if(m==="lento")renderL();else if(m==="karatas")renderK();else if(m==="toplam"&&window.SKTOP)window.SKTOP.render()}
+window.SKMOD={hero,show,applyRef,lcalc,kcalc,pcalc,lsvg,ksvg,psvg};
 if(S.mod&&S.mod!=="soket"){show(S.mod);hero()}
 }
