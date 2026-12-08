@@ -49,4 +49,4 @@ jobs:
           files: out/*
           body: |
             Android: SoketHesabi-deneme.apk dosyasını telefona indirip kurun.
-            Windows: "Setup" ile biten .exe kurulum dosyasıdır; "portable" olan kurulmadan çalışır.
+            Windows: SoketHesabi-Kurulum .exe bilgisayara kurar; SoketHesabi-Tasinabilir .exe kurulmadan çalışır.
