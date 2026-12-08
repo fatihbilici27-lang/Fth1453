@@ -56,6 +56,7 @@ body.nosoket .tabs,body.nosoket .psel,body.nosoket section.sk{display:none!impor
   </div>
   <button class="go" id="goOlcu">Ölçüleri gir ›</button>
   <div class="chips"><span id="c1" class="num"></span><span id="c2" class="num"></span><span id="c3" class="num"></span></div>
+  <p id="syncst" style="margin:10px 0 0;font-size:13px;font-weight:600;opacity:.75"></p>
 </div></header>
 
 <style>
@@ -303,7 +304,7 @@ const tl=v=>nf(v)+" TL";window.SK_tl=tl;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>{let s=String(v).trim();if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const x=parseFloat(s);return isFinite(x)?x:0};
 const sv=v=>String(v).replace(".",",");
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.SKSYNC)window.SKSYNC.dirty()};
 const P=()=>S.projects[S.cur];
 
 function lines(t,p){const kg=t.q12+t.q14+t.q16;const r=[["Beton",t.beton,"m³",p.beton],["Demir Q12",t.q12,"kg",p.demir],["Demir Q14",t.q14,"kg",p.demir]];
@@ -686,12 +687,14 @@ function setMod(m){S.mod=m;document.querySelectorAll(".mods button").forEach(b=>
   $("htitle").textContent={soket:"Soket Hesabı",lento:"Lento / Kiriş",karatas:"Karataş / Perde",toplam:"Toplam Maliyet"}[m];if(m==="soket")tkInit();
   $("goOlcu").textContent=m==="toplam"?"Ayrıntılar ›":"Ölçüleri gir ›";if(m!=="soket"&&window.SKMOD)window.SKMOD.show(m);update()}
 document.querySelector(".mods").onclick=e=>{const m=e.target.dataset.m;if(m){setMod(m);window.scrollTo(0,0)}};
-window.SK={S,$,nf,tl,esc,num,sv,save,cm,hd,vd,svgPng,deliver,deliverFile,KG,GN,gsum,update,setMod,fitBig,P,proj,projRows,hcalc,pdfNew,pdfTail,fac,archiveAdd,snap};
+function rerenderAll(){refreshDims();fields($("pM"),S.h.p,PM,update);drawBars();drawRefs();drawAll();tkInit();$("tkal").checked=!!S.h.tkal;setMod(S.mod||"soket")}
+window.SK={rerender:rerenderAll,S,$,nf,tl,esc,num,sv,save,cm,hd,vd,svgPng,deliver,deliverFile,KG,GN,gsum,update,setMod,fitBig,P,proj,projRows,hcalc,pdfNew,pdfTail,fac,archiveAdd,snap};
 window.addEventListener("load",()=>setMod(S.mod||"soket"));
 }
 </script>
 <script src="js/moduller.js"></script>
 <script src="js/xlsx.mini.min.js"></script>
 <script src="js/toplam.js"></script>
+<script src="js/esitle.js"></script>
 </body>
 </html>

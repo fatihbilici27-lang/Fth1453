@@ -101,7 +101,7 @@ host.addEventListener("input",e=>{const el=e.target,d=el.dataset;
   else if(d.ad!==undefined){S.arsiv[+d.ad].durum=el.value}
   else return;save();calc();hero();SK.fitBig()});
 host.addEventListener("change",async e=>{const el=e.target;
-  if(el.dataset.img){const f=el.files&&el.files[0];if(!f)return;S.tk[el.dataset.img]=await shrink(f,500);save();render();hero()}
+  if(el.dataset.img){const f=el.files&&el.files[0];if(!f)return;S.tk[el.dataset.img]=await shrink(f,400);save();render();hero()}
   else if(el.id==="t-res"){const f=el.files&&el.files[0];if(f)restore(await f.text());el.value=""}});
 host.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.imgdel){delete S.tk[d.imgdel];save();render()}
