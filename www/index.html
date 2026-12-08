@@ -57,6 +57,10 @@ body.nosoket .tabs,body.nosoket .psel,body.nosoket section.sk{display:none!impor
   <button class="go" id="goOlcu">Ölçüleri gir ›</button>
   <div class="chips"><span id="c1" class="num"></span><span id="c2" class="num"></span><span id="c3" class="num"></span></div>
   <p id="syncst" style="margin:10px 0 0;font-size:13px;font-weight:600;opacity:.75"></p>
+  <div id="claudego" hidden style="margin-top:14px;background:#121211;color:#fff;border-radius:14px;padding:14px">
+    <a href="https://claude.ai/artifact/9gV5yWjpApZFAYAFBWiz8U" style="display:flex;align-items:center;justify-content:center;height:52px;border-radius:10px;background:#ffe600;color:#121211;font-weight:800;font-size:18px;text-decoration:none">Claude sürümünü aç ›</a>
+    <p style="margin:10px 0 0;font-size:14px;line-height:1.4">Telefon ve bilgisayar arasında otomatik eşitleme ve çizimden okuma Claude sürümünde çalışır. Bu program internetsiz yedek olarak kullanılabilir; bilgileri taşımak için Toplam → Yedek al.</p>
+  </div>
 </div></header>
 
 <style>
@@ -690,6 +694,7 @@ document.querySelector(".mods").onclick=e=>{const m=e.target.dataset.m;if(m){set
 function rerenderAll(){refreshDims();fields($("pM"),S.h.p,PM,update);drawBars();drawRefs();drawAll();tkInit();$("tkal").checked=!!S.h.tkal;setMod(S.mod||"soket")}
 window.SK={rerender:rerenderAll,S,$,nf,tl,esc,num,sv,save,cm,hd,vd,svgPng,deliver,deliverFile,KG,GN,gsum,update,setMod,fitBig,P,proj,projRows,hcalc,pdfNew,pdfTail,fac,archiveAdd,snap};
 window.addEventListener("load",()=>setMod(S.mod||"soket"));
+if(window.AndroidBridge||window.desktopBridge)$("claudego").hidden=false;
 }
 </script>
 <script src="js/moduller.js"></script>
