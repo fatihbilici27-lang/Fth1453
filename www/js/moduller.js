@@ -166,10 +166,21 @@ function hero(){const m=S.mod;if(m==="toplam"){if(window.SKTOP)window.SKTOP.hero
   fitBig()}
 
 /* Güncel fiyat uygulama: yalnızca beton ve demir */
-function applyRef(t,on){let n=0;const b=on.find(x=>x.k==="beton"),d=on.find(x=>x.k==="demir");
-  if(t==="L")S.L.items.forEach(it=>{if(b){it.p.beton=b.v;n++}if(d){it.p.demir=d.v;n++}});
-  else{if(b){S.K.kt.p.bet=b.v;S.K.pd.p.beton=b.v;n+=2}if(d){S.K.pd.p.demir=d.v;n++}}
-  save();if(S.mod==="lento")renderL();if(S.mod==="karatas")renderK();return n}
+function applyRef(t,on){const v={};on.forEach(x=>v[x.k]=x.v);const out=[];
+  if(t==="ALL"||t==="L"){const done=new Set();
+    S.L.items.forEach(it=>{const p=it.p;
+      if(v.beton){p.beton=v.beton;done.add("beton")}if(v.demir){p.demir=v.demir;done.add("demir")}
+      if(v.kalip){p.kalip=+(v.kalip*(2*it.h+it.g)).toFixed(2);done.add("kalıp işçiliği (m²→m)")}
+      if(v.diss){const kgm=(it.ea>0?(1/it.ea)*((it.g*2-.2)+(it.h*2-.2)+.1)*(KG[it.ec]||0):0)+it.dn*(KG[it.dc]||0);p.diss=+(v.diss*kgm).toFixed(2);done.add("demir işçiliği (kg→m)")}
+      if(v.bdok){p.bdok=+(v.bdok*it.g*it.h).toFixed(2);done.add("beton döküm (m³→m)")}});
+    out.push("Lento / kiriş ("+S.L.items.length+" eleman): "+[...done].join(", ")+(done.size?"":"uygun kalem yok"))}
+  if(t==="ALL"||t==="K"){const k=S.K.kt.p,d=S.K.pd,p=d.p,a=[],b=[];
+    if(v.beton){k.bet=v.beton;a.push("beton");p.beton=v.beton;b.push("beton")}
+    if(v.demir){p.demir=v.demir;b.push("demir")}
+    if(v.kalip){p.kalip=v.kalip;b.push("kalıp işçiliği")}
+    if(v.diss){p.diss=+(v.diss*d.dkg/2).toFixed(2);b.push("demir işçiliği (kg→kalıp m²)")}
+    out.push("Karataş duvar: "+(a.join(", ")||"uygun kalem yok"),"Perde duvar: "+(b.join(", ")||"uygun kalem yok"))}
+  save();if(S.mod==="lento")renderL();if(S.mod==="karatas")renderK();return out}
 
 /* PDF */
 async function makeModPdf(kind,tur,btn){const msg=$(kind==="lento"?"l-msg":"k-msg");btn.disabled=true;msg.textContent="PDF hazırlanıyor…";

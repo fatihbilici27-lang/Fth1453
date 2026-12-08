@@ -149,7 +149,8 @@ tr.st td{font-weight:700;border-bottom:2px solid var(--ink)}
     <p class="note" style="margin-top:0">Kullanmak istediklerinizi işaretleyin, isterseniz önerilen fiyatı değiştirin, sonra listeye uygulayın. İşaretlemediğiniz kalemlerde kendi fiyatınız kalır.</p>
     <div id="refs"></div>
     <div class="grid" style="margin-top:10px"><label class="f" style="grid-column:span 2">Hangi listeye uygulansın?<select id="rtgt">
-      <option value="A">Soket fiyatları (bu proje)</option><option value="B">Genel toplam fiyatları (bu proje)</option><option value="AB">İkisine de (bu proje)</option><option value="M">Ölçüler sekmesi maliyet fiyatları</option><option value="L">Lento / kiriş (beton ve demir)</option><option value="K">Karataş / perde (beton ve demir)</option></select></label></div>
+      <option value="ALL" selected>Tüm maliyetler (bütün projeler, ölçüler, lento, karataş/perde)</option>
+      <option value="A">Soket fiyatları (bu proje)</option><option value="B">Genel toplam fiyatları (bu proje)</option><option value="AB">İkisine de (bu proje)</option><option value="M">Ölçüler sekmesi maliyet fiyatları</option><option value="L">Lento / kiriş</option><option value="K">Karataş / perde</option></select></label></div>
     <div class="row"><button class="btn y" id="rapply">İşaretli fiyatları uygula</button><button class="btn" id="rreset">Önerilenlere dön</button></div>
     <p class="note" id="rmsg" role="status"></p>
     <p class="note">Fiyatlar internetteki piyasa kaynaklarından alınmış ortalamalardır; şehir, tedarikçi ve miktara göre değişir. Demir fiyatı KDV ve nakliye dahildir.</p>
@@ -511,12 +512,20 @@ $("refs").addEventListener("input",e=>{const w=e.target.closest(".rw");if(!w)ret
   if(k==="on")it.on=e.target.checked;else if(k==="v")it.v=num(e.target.value);
   else if(k==="c"){it.c=e.target.value;it.v=REFS()[i].cls[it.c][2];drawRefs()}save()});
 $("rreset").onclick=()=>{S.ref={date:REFDATE,items:REFS().map(x=>({k:x.k,c:x.c||"",v:x.cls?x.cls[x.c][2]:x.v,on:x.k!=="kova"}))};drawRefs();save();$("rmsg").textContent="Önerilen fiyatlara dönüldü."};
-$("rapply").onclick=()=>{const t=$("rtgt").value,on=S.ref.items.filter(x=>x.on);if(!on.length){$("rmsg").textContent="Hiçbir kalem işaretli değil.";return}
-  if(t==="L"||t==="K"){const n=window.SKMOD?window.SKMOD.applyRef(t,on):0;$("rmsg").textContent=n?n+" fiyat uygulandı: "+$("rtgt").selectedOptions[0].textContent+".":"Bu liste için yalnızca beton ve demir uygulanır; ikisi de işaretli değil.";return}
-  const tg=t==="M"?[S.h.p]:t==="AB"?[P().A,P().B]:[P()[t]];
-  on.forEach(x=>tg.forEach(o=>{const k=(t==="M"&&x.k==="bdok")?"biss":x.k;o[k]=x.v}));
-  drawPrices();fields($("pM"),S.h.p,PM,update);update();
-  $("rmsg").textContent=on.length+" fiyat uygulandı: "+$("rtgt").selectedOptions[0].textContent+"."};
+const RN={beton:"beton",demir:"demir",kalip:"kalıp işçiliği",diss:"demir işçiliği",bdok:"beton döküm",kova:"kova boyu"};
+$("rapply").onclick=()=>{const t=$("rtgt").value,sel=S.ref.items.filter(x=>x.on),on=sel.filter(x=>x.v>0),bos=sel.filter(x=>!(x.v>0));
+  if(!sel.length){$("rmsg").textContent="Hiçbir kalem işaretli değil.";return}
+  if(!on.length){$("rmsg").textContent="İşaretli kalemlerin fiyatı 0; önce fiyat yazın.";return}
+  const out=[],names=xs=>xs.map(x=>RN[x]||x).join(", ");
+  const soket=(lists,lab)=>{lists.forEach(o=>on.forEach(x=>o[x.k]=x.v));out.push(lab+": "+names(on.map(x=>x.k)))};
+  if(t==="ALL"){const L=[];S.projects.forEach(p=>{L.push(p.A,p.B)});soket(L,"Soket fiyatları ("+S.projects.length+" proje, iki liste)")}
+  else if(t==="AB")soket([P().A,P().B],"Soket fiyatları ("+P().name+")");
+  else if(t==="A"||t==="B")soket([P()[t]],"Soket fiyatları ("+P().name+")");
+  if(t==="ALL"||t==="M"){const ks=[];on.forEach(x=>{const k=x.k==="bdok"?"biss":x.k;if(k in S.h.p){S.h.p[k]=x.v;ks.push(x.k)}});out.push("Ölçüler sekmesi maliyeti: "+names(ks))}
+  if((t==="ALL"||t==="L"||t==="K")&&window.SKMOD){const m=window.SKMOD.applyRef(t,on);out.push(...m)}
+  if(t==="ALL"||t==="L"||t==="K")out.push("Piyasa fiyatı olmadığı için değişmeyenler: beton sulama, harfiyat, karataş örgü, kepçe, çimento, kum, sair giderler");
+  save();drawPrices();fields($("pM"),S.h.p,PM,update);update();if(S.mod&&S.mod!=="soket"&&window.SKMOD)window.SKMOD.show(S.mod);
+  const R=$("rmsg");R.innerHTML="<b>Uygulandı:</b><br>"+out.map(esc).join("<br>")+(bos.length?"<br><b>Uygulanmadı:</b> "+esc(names(bos.map(x=>x.k)))+" (fiyatı girilmemiş)":"")};
 /* Teklif / PDF */
 const TKN=["gun","kdv"];
 function tkInit(){document.querySelectorAll("[data-tk]").forEach(el=>{const k=el.dataset.tk,v=S.tk[k];
