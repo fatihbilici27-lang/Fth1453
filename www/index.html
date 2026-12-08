@@ -122,8 +122,28 @@ tr.st td{font-weight:700;border-bottom:2px solid var(--ink)}
   <div class="row"><button class="btn y" id="copy">Özeti kopyala</button><span id="cmsg" class="note" role="status"></span></div>
 </section>
 
+<style>
+.ref .rw{display:grid;grid-template-columns:28px minmax(0,1fr) 116px;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ref .rw:last-of-type{border:0}
+.ref .rw input[type=checkbox]{width:22px;height:22px;accent-color:#121211;margin:0}
+.ref .ad{font-weight:700;line-height:1.25}.ref .ad small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.ref .rw input.v{width:100%}.ref select{height:36px;font-size:14px;margin-top:4px}
+.ref .un{grid-column:3;font-size:12px;color:var(--mute);text-align:right;margin-top:-2px}
+.tag{display:inline-block;background:var(--y);color:var(--yi);font-weight:800;font-size:12px;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+</style>
 <section id="fiyat">
   <h2>Birim fiyatlar</h2>
+  <div class="card ref">
+    <h3 class="gh">Güncel piyasa fiyatları <span class="tag" id="rdate"></span></h3>
+    <p class="note" style="margin-top:0">Kullanmak istediklerinizi işaretleyin, isterseniz önerilen fiyatı değiştirin, sonra listeye uygulayın. İşaretlemediğiniz kalemlerde kendi fiyatınız kalır.</p>
+    <div id="refs"></div>
+    <div class="grid" style="margin-top:10px"><label class="f" style="grid-column:span 2">Hangi listeye uygulansın?<select id="rtgt">
+      <option value="A">Soket fiyatları (bu proje)</option><option value="B">Genel toplam fiyatları (bu proje)</option><option value="AB">İkisine de (bu proje)</option><option value="M">Ölçüler sekmesi maliyet fiyatları</option></select></label></div>
+    <div class="row"><button class="btn y" id="rapply">İşaretli fiyatları uygula</button><button class="btn" id="rreset">Önerilenlere dön</button></div>
+    <p class="note" id="rmsg" role="status"></p>
+    <p class="note">Fiyatlar internetteki piyasa kaynaklarından alınmış ortalamalardır; şehir, tedarikçi ve miktara göre değişir. Demir fiyatı KDV ve nakliye dahildir.</p>
+  </div>
+  <h3 class="gh" style="font-size:18px;margin-top:20px">Kendi fiyatlarınız</h3>
   <p class="lead" id="fl"></p>
   <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Soket fiyatları</h3><div class="grid" id="pA"></div></div>
   <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Genel toplam fiyatları</h3><div class="grid" id="pB"></div></div>
@@ -226,7 +246,7 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
 const KG={8:.395,10:.617,12:.888,14:1.208,16:1.578,18:1.998,20:2.466,22:2.984,24:3.551,25:3.853,26:4.168};
 const PL={beton:"Beton (TL/m³)",demir:"Demir (TL/kg)",kalip:"Kalıp işç. (TL/m²)",kova:"Kova boyu (TL/adet)",diss:"Demir işç. (TL/kg)",bdok:"Beton dökümü (TL/m³)"};
 const pl=a=>({beton:a[0],demir:a[1],kalip:a[2],kova:a[3],diss:a[4],bdok:a[5]});
-const ty=(name,note,n,beton,q12,q14,kalip)=>({name,note,n,beton,q12,q14,q16:0,kalip});
+const ty=(name,note,n,beton,q12,q14,kalip)=>({name,note,n:0,beton,q12,q14,q16:0,kalip});
 const DEFP=()=>[
  {name:"Nasuh arsa (T1–T4)",A:pl([2500,25,600,600,2,20]),B:pl([2500,24,500,4000,5,50]),types:[
   ty("T1","300×300",28,7.175,272.7936,299.584,0),ty("T2","300×300 · soket 125+75",5,10.3,448.84848,309.25,10),
@@ -241,9 +261,11 @@ const DEFH=()=>({dims:{A:3,B:3,C:1.05,D:2,E:.5,F:1.25,F1:1.25,H:.75,H1:.75},
  bars:[["1A",14,12,3],["1",14,12,3],["2",12,8,3],["3",12,26,3.22],["4",12,14,3.2],["4a",12,14,3.2],["5",12,0,4.6],["5a",12,0,1.31]],
  p:{beton:2900,demir:27,kalip:400,kova:3500,diss:18,biss:100,kovaAdet:1}});
 const KEY="soket-hesabi-v2";
+const PM={beton:"Beton (TL/m³)",demir:"Demir (TL/kg)",kalip:"Kalıp işç. (TL/m²)",kova:"Kova boyu çanak (TL)",kovaAdet:"Kova adedi",diss:"Demir işç. (TL/kg)",biss:"Beton işç. (TL/m³)"};
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.projects)){S={projects:DEFP(),cur:0,h:DEFH()};
   try{const o=JSON.parse(localStorage.getItem("soket-hesabi-v1"));if(o&&o.dims){S.h.dims=o.dims;S.h.bars=o.bars;Object.assign(S.h.p,o.p1||{})}}catch(e){}}
+if(!S.zero1){S.projects.forEach(p=>p.types.forEach(t=>t.n=0));S.zero1=true}
 if(!S.tk)S.tk={tur:"teklif",firma:"",tel:"",musteri:"",no:new Date().getFullYear()+"-001",is:"",gun:15,kdv:20,liste:"A",tipler:true,metraj:true,fiyat:true,olcu:false,not:""};
 let list="A",openI=-1;
 const $=id=>document.getElementById(id);
@@ -409,6 +431,31 @@ function draw(d){
   p+=`<text x="${px}" y="${py+4}" text-anchor="middle" style="font-size:11px">${H*k>48?"H "+cm(d.H)+"×"+cm(d.H1):""}</text>`;
   $("svP").innerHTML=p;
 }
+/* Güncel piyasa fiyatları */
+const REFDATE="Aralık 2026";
+const REFS=()=>[
+ {k:"beton",ad:"Hazır beton",u:"TL/m³",cls:{"C25/30":[3300,3650,3500],"C30/37":[3500,3850,3700]},c:"C25/30",kay:"karekod.org, 2026 piyasa referansı"},
+ {k:"demir",ad:"İnşaat demiri Ø12–Ø32",u:"TL/kg",r:[38.38,39.46],v:38.9,kay:"desandemir.com / Yakup Yılmaz Boru, 4–7 Aralık 2026, İstanbul"},
+ {k:"kalip",ad:"Kalıp işçiliği",u:"TL/m²",r:[650,1200],v:900,kay:"Göksallar İnşaat, 2026 Marmara tahmini"},
+ {k:"diss",ad:"Demir işçiliği",u:"TL/kg",r:[9,12],v:10.5,kay:"maliyeti.com.tr, 2026 (9.000–12.000 TL/ton)"},
+ {k:"bdok",ad:"Beton döküm işçiliği",u:"TL/m³",r:[550,1100],v:800,kay:"Göksallar İnşaat, 2026 Marmara tahmini"},
+ {k:"kova",ad:"Soket kova boyu işçiliği",u:"TL/adet",r:null,v:0,kay:"Piyasa verisi bulunamadı, kendiniz girin"}];
+if(!S.ref||S.ref.date!==REFDATE)S.ref={date:REFDATE,items:REFS().map(x=>({k:x.k,c:x.c||"",v:x.cls?x.cls[x.c][2]:x.v,on:x.k!=="kova"}))};
+function drawRefs(){const D=REFS();$("rdate").textContent=REFDATE;
+  $("refs").innerHTML=D.map((d,i)=>{const it=S.ref.items[i],rg=d.cls?d.cls[it.c]:d.r;
+    return `<div class="rw" data-i="${i}"><input type="checkbox" data-r="on"${it.on?" checked":""} aria-label="${d.ad} kullan">
+    <div class="ad">${d.ad}${d.cls?` <select data-r="c" aria-label="Beton sınıfı">${Object.keys(d.cls).map(c=>`<option${c===it.c?" selected":""}>${c}</option>`).join("")}</select>`:""}
+      <small>${rg?"Piyasa: "+nf(rg[0],rg[0]<100?2:0)+" – "+nf(rg[1],rg[1]<100?2:0)+" "+d.u:""}</small><small>${d.kay}</small></div>
+    <input class="v" inputmode="decimal" data-r="v" value="${sv(it.v)}" aria-label="${d.ad} önerilen fiyat"><span class="un">${d.u}</span></div>`}).join("")}
+$("refs").addEventListener("input",e=>{const w=e.target.closest(".rw");if(!w)return;const i=+w.dataset.i,it=S.ref.items[i],k=e.target.dataset.r;
+  if(k==="on")it.on=e.target.checked;else if(k==="v")it.v=num(e.target.value);
+  else if(k==="c"){it.c=e.target.value;it.v=REFS()[i].cls[it.c][2];drawRefs()}save()});
+$("rreset").onclick=()=>{S.ref={date:REFDATE,items:REFS().map(x=>({k:x.k,c:x.c||"",v:x.cls?x.cls[x.c][2]:x.v,on:x.k!=="kova"}))};drawRefs();save();$("rmsg").textContent="Önerilen fiyatlara dönüldü."};
+$("rapply").onclick=()=>{const t=$("rtgt").value,on=S.ref.items.filter(x=>x.on);if(!on.length){$("rmsg").textContent="Hiçbir kalem işaretli değil.";return}
+  const tg=t==="M"?[S.h.p]:t==="AB"?[P().A,P().B]:[P()[t]];
+  on.forEach(x=>tg.forEach(o=>{const k=(t==="M"&&x.k==="bdok")?"biss":x.k;o[k]=x.v}));
+  drawPrices();fields($("pM"),S.h.p,PM,update);update();
+  $("rmsg").textContent=on.length+" fiyat uygulandı: "+$("rtgt").selectedOptions[0].textContent+"."};
 /* Teklif / PDF */
 const TKN=["gun","kdv"];
 function tkInit(){document.querySelectorAll("[data-tk]").forEach(el=>{const k=el.dataset.tk,v=S.tk[k];
@@ -501,7 +548,7 @@ fields($("dS"),S.h.dims,{F:"F – en",F1:"F1 – boy"},update);
 fields($("dK"),S.h.dims,{H:"H – en",H1:"H1 – boy",C:"C – derinlik"},update);
 $("yin").value=sv(S.h.dims.Y);
 $("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);update()};
-fields($("pM"),S.h.p,{beton:"Beton (TL/m³)",demir:"Demir (TL/kg)",kalip:"Kalıp işç. (TL/m²)",kova:"Kova boyu çanak (TL)",kovaAdet:"Kova adedi",diss:"Demir işç. (TL/kg)",biss:"Beton işç. (TL/m³)"},update);
+fields($("pM"),S.h.p,PM,update);drawRefs();
 drawBars();drawAll();tkInit();
 }
 </script>
