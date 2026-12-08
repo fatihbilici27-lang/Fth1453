@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soket Hesabı</title>
+<meta name="claude:search" content="Telefon için temel soketi metraj ve maliyet uygulaması. Projeye göre soket tiplerini, adetlerini ve beton, demir, kalıp miktarlarını tutar; iki fiyat listesiyle soket başı ve toplam fiyatı hesaplar. Ölçü ve demir pozlarından beton metreküpü ve demir kilosunu hesaplayan bir hesap sekmesi de vardır. Excel keşif tablosunun mobil hali; şantiye sarısı ve beton grisi renklerde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: şantiye defteri gibi net, sakin, iş aleti
+   IDEA: metraj föyü — sarı hücreler girdi, gri beton zemin
+   PICTURE: üstte büyük canlı proje toplamı + soketin kesit çizimi
+   COLOUR and TYPE: beyaz, siyah, beton #d8d8d4, şantiye sarısı #ffe600; Hanken Grotesk
+   LAYOUT: tek sütun, alt sekme çubuğu, 44px dokunma alanları */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#141413);--card:light-dark(#fff,#1f1f1d);--ink:light-dark(#121211,#efefe9);--mute:light-dark(#62625d,#a3a39b);--line:light-dark(#d8d8d4,#34342f);--con:light-dark(#d8d8d4,#3a3a35);--in:light-dark(#fffbcc,#2a2817);--y:#ffe600;--yi:#121211}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+input,select,button{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--y);color:var(--yi);padding:16px 0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h1{font-size:20px;font-weight:800}
+.psel{height:44px;max-width:62%;border:0;border-radius:10px;background:#fff;color:#121211;padding:0 10px;font-weight:700;font-size:15px}
+.big{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:end}
+.big small{display:block;font-size:14px;font-weight:500}
+.big .v{font-size:clamp(32px,9.5vw,48px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.big svg{width:170px;height:auto;display:block}
+#svH text{font:800 15px "Hanken Grotesk",sans-serif;fill:#121211}#svH .dim{stroke:#121211;stroke-width:1.2;fill:none}
+#svH .con{fill:#8a8a84;stroke:#121211;stroke-width:1.2}#svH .ped{fill:#a9a9a3;stroke:#121211;stroke-width:1.2}#svH .hole{fill:#ffe600;stroke:#121211;stroke-width:1.2;stroke-dasharray:4 3}
+@media(max-width:380px){.big{grid-template-columns:minmax(0,1fr) 140px}.big svg{width:140px}}
+.go{margin-top:12px;height:44px;border:0;border-radius:10px;background:#121211;color:#ffe600;font-weight:800;font-size:16px;padding:0 16px;cursor:pointer}
+#svH{cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips span{background:rgba(0,0,0,.08);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:600}
+</style>
+<header class="hero"><div class="wrap">
+  <div class="top"><h1>Soket Hesabı</h1><select class="psel" id="psel" aria-label="Proje"></select></div>
+  <div class="big">
+    <div><small id="bigl">Proje toplamı</small><div class="v num" id="bigv">—</div><small id="bigs"></small></div>
+    <svg id="svH" viewBox="0 0 220 200" role="img" aria-label="Soket ölçüleri"></svg>
+  </div>
+  <button class="go" id="goOlcu">Ölçüleri gir ›</button>
+  <div class="chips"><span id="c1" class="num"></span><span id="c2" class="num"></span><span id="c3" class="num"></span></div>
+</div></header>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;height:64px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--y)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}
+section{display:none;padding:20px 0}section.on{display:block}
+section h2{font-size:24px;font-weight:800;margin-bottom:4px}
+.lead{color:var(--mute);margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:440px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+label.f input,label.f select{display:block;width:100%;margin-top:4px}
+input,select{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--in);text-align:right}
+select,input.t{text-align:left}select{background:var(--card)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.res b{text-align:right}
+.res .t{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:8px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.btn{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700;cursor:pointer}
+.btn.y{background:var(--y);color:var(--yi);border-color:var(--y)}
+.btn.d{color:#c1121f}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.cnt{display:flex;align-items:center;gap:4px;background:var(--con);border-radius:12px;padding:3px}
+.cnt button{width:40px;height:40px;border:0;border-radius:9px;background:var(--card);font-size:20px;font-weight:700;cursor:pointer}
+.cnt b{min-width:44px;text-align:center}
+.tp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.tp h3{font-size:20px;font-weight:800}
+.tp .sub{font-size:13px;color:var(--mute)}
+.tp .pr{font-size:15px;text-align:right}
+.tp .pr b{display:block;font-size:19px}
+.ed{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.open .ed{display:block}
+</style>
+
+<main class="wrap">
+<section id="soket">
+  <h2>Soket tipleri</h2>
+  <p class="lead">Adetleri değiştirin, miktarlar için “Düzenle”ye dokunun.</p>
+  <div id="types"></div>
+  <div class="row"><button class="btn y" id="addtype">+ Soket tipi ekle</button><button class="btn" id="addproj">+ Yeni proje</button></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mute);font-weight:700}
+tfoot td{font-weight:800;border:0;font-size:16px}
+.scroll{overflow-x:auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--con);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{height:40px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card)}
+</style>
+<section id="ozet">
+  <h2>Özet</h2>
+  <p class="lead" id="ozl"></p>
+  <div class="seg"><button id="sA" aria-pressed="true">Soket fiyatları</button><button id="sB" aria-pressed="false">Genel toplam fiyatları</button></div>
+  <div class="card scroll"><table><thead><tr><th>Tip</th><th>Adet</th><th>1 soket</th><th>Toplam</th></tr></thead><tbody id="tb1"></tbody><tfoot id="tf1"></tfoot></table></div>
+  <h3 style="font-size:18px;margin:18px 0 10px">Toplam miktarlar</h3>
+  <div class="card scroll"><table><thead><tr><th>Kalem</th><th>Miktar</th><th>Fiyat</th><th>Tutar</th></tr></thead><tbody id="tb2"></tbody><tfoot id="tf2"></tfoot></table></div>
+  <div class="row"><button class="btn y" id="copy">Özeti kopyala</button><span id="cmsg" class="note" role="status"></span></div>
+</section>
+
+<section id="fiyat">
+  <h2>Birim fiyatlar</h2>
+  <p class="lead" id="fl"></p>
+  <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Soket fiyatları</h3><div class="grid" id="pA"></div></div>
+  <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Genel toplam fiyatları</h3><div class="grid" id="pB"></div></div>
+  <div class="row"><button class="btn" id="reset">Excel değerlerine dön</button><button class="btn d" id="delproj">Projeyi sil</button></div>
+</section>
+
+<style>
+.bar{display:grid;grid-template-columns:52px 84px minmax(0,1fr) minmax(0,1fr) 36px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bar input,.bar select{width:100%;padding:0 6px}
+.bar .kg{grid-column:2/5;font-size:13px;color:var(--mute);text-align:right;margin-top:-2px}
+.bar .x{width:36px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.hd{font-size:12px;font-weight:700;color:var(--mute);border:0;padding-bottom:0}
+.gh{font-size:15px;font-weight:800;margin:14px 0 8px}.gh:first-child{margin-top:0}
+input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:800}
+.dv{display:flex;flex-direction:column;justify-content:flex-end}.dv b{height:44px;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;border-radius:10px;background:var(--con);color:var(--ink);font-size:16px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.figs figure{margin:0}.figs figcaption{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.figs svg{width:100%;height:auto;display:block;background:light-dark(#fafaf7,#181816);border-radius:10px}
+.figs text{font:600 13px "Hanken Grotesk",sans-serif;fill:var(--ink)}
+.figs .dim{stroke:#c1121f;stroke-width:1;fill:none}.figs text.d{fill:#c1121f;font-weight:800}
+.figs .con{fill:light-dark(#c9c9c4,#55554f);stroke:var(--ink);stroke-width:1.2}
+.figs .ped{fill:light-dark(#b3b3ad,#6a6a63);stroke:var(--ink);stroke-width:1.2}
+.figs .hole{fill:light-dark(#fafaf7,#181816);stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.figs .gr{stroke:var(--mute);stroke-width:1}
+</style>
+<section id="hesap" class="on">
+  <h2>Ölçüler</h2>
+  <p class="lead">Sarı kutulara ölçüleri metre olarak yazın (örnek: 1,25). Çizim, beton, demir ve maliyet hemen değişir.</p>
+  <div class="card">
+    <h3 class="gh">Soket yüksekliği</h3>
+    <div class="grid"><label class="f">Soket yüksekliği (m)<input inputmode="decimal" id="yin" class="hi"></label>
+      <div class="f dv"><span>Kova derinliği C</span><b class="num" id="ycv"></b></div>
+      <div class="f dv"><span>Ek yükseklik D</span><b class="num" id="ydv"></b></div></div>
+    <p class="note" id="ywarn" role="status"></p>
+    <h3 class="gh">Temel</h3><div class="grid" id="dT"></div>
+    <h3 class="gh">Soket gövdesi</h3><div class="grid" id="dS"></div>
+    <h3 class="gh">Kova (boşluk)</h3><div class="grid" id="dK"></div>
+    <p class="note">Ölçüler metre. Beton = A·B·E + F·F1·(C+D) − H·H1·C · Kalıp = (F+F1)·D·2</p></div>
+  <div class="card figs"><figure><figcaption>Kesit</figcaption><svg id="svS" viewBox="0 0 340 330" role="img" aria-label="Soket kesiti"></svg></figure>
+    <figure><figcaption>Plan</figcaption><svg id="svP" viewBox="0 0 340 300" role="img" aria-label="Soket planı"></svg></figure>
+    <p class="note" style="grid-column:1/-1">Çizim ölçeklidir, ölçüler cm.</p></div>
+  <div class="card">
+    <div class="bar hd"><span>Poz</span><span>Çap</span><span>Adet</span><span>Boy (m)</span><span></span></div>
+    <div id="bars"></div>
+    <div class="row"><button class="btn" id="addbar">+ Poz ekle</button></div>
+  </div>
+  <div class="card res" id="hres"></div>
+  <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Maliyet fiyatları</h3><div class="grid" id="pM"></div></div>
+  <div class="card res" id="mres"></div>
+  <div class="card"><label class="f">Sonucu şu soket tipine aktar<select id="tsel"></select></label>
+    <div class="row"><button class="btn y" id="xfer">Aktar</button><span class="note" id="xmsg" role="status"></span></div>
+    <p class="note">Ø12 ve altı Q12'ye, Ø14 Q14'e, Ø16 ve üstü Q16'ya yazılır.</p></div>
+</section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-t="hesap" aria-selected="true">Ölçüler</button>
+  <button role="tab" data-t="soket" aria-selected="false">Soketler</button>
+  <button role="tab" data-t="ozet" aria-selected="false">Özet</button>
+  <button role="tab" data-t="fiyat" aria-selected="false">Fiyatlar</button>
+</nav>
+
+<script>
+{
+const KG={8:.395,10:.617,12:.888,14:1.208,16:1.578,18:1.998,20:2.466,22:2.984,24:3.551,25:3.853,26:4.168};
+const PL={beton:"Beton (TL/m³)",demir:"Demir (TL/kg)",kalip:"Kalıp işç. (TL/m²)",kova:"Kova boyu (TL/adet)",diss:"Demir işç. (TL/kg)",bdok:"Beton dökümü (TL/m³)"};
+const pl=a=>({beton:a[0],demir:a[1],kalip:a[2],kova:a[3],diss:a[4],bdok:a[5]});
+const ty=(name,note,n,beton,q12,q14,kalip)=>({name,note,n,beton,q12,q14,q16:0,kalip});
+const DEFP=()=>[
+ {name:"Nasuh arsa (T1–T4)",A:pl([2500,25,600,600,2,20]),B:pl([2500,24,500,4000,5,50]),types:[
+  ty("T1","300×300",28,7.175,272.7936,299.584,0),ty("T2","300×300 · soket 125+75",5,10.3,448.84848,309.25,10),
+  ty("T4","310×310 · soket 125+175",2,7.3,316.71408,86.976,10),ty("T3","330×330",6,4.175,175.22016,86.976,0)]},
+ {name:"T4 soket grubu",A:pl([620,9.8,60,400,.75,10]),B:pl([490,12,65,400,.7,10]),types:[
+  ty("T4-1","280×210",29,4.19,80,270,0),ty("T4-2","350×240 · soket 105+195",24,8.3,177,285,9.75),ty("T4-3","350×240 · soket 105+400",3,11.5,298,374,20),
+  ty("T4-4","370×260 · soket 105+600",24,15.24,417,507,30),ty("T4-5","400×270",14,18.95,535,622,40),ty("T4-6","430×270 · soket 105+1000",18,22.48,654,706,50),
+  ty("T4-7","450×280 · soket 105+1200",7,26.1,772,813,60),ty("T4-8","475×280",6,29.58,890,918,70),ty("T4-9","490×300 · soket 105+1600",1,35.07,1021,1136,80)]},
+ {name:"T5 soket grubu",A:pl([620,9.8,60,600,.75,10]),B:pl([490,12,60,600,.7,10]),types:[
+  ty("T5-1","350×350 · soket 125+175",5,12.91,360,534,11.73),ty("T5-2","370×370 · soket 125+600",18,12.91,865,791,25.11),ty("T5-3","380×380",16,30.88,1090,1044,53.6)]}];
+const DEFH=()=>({dims:{A:3,B:3,C:1.05,D:2,E:.5,F:1.25,F1:1.25,H:.75,H1:.75},
+ bars:[["1A",14,12,3],["1",14,12,3],["2",12,8,3],["3",12,26,3.22],["4",12,14,3.2],["4a",12,14,3.2],["5",12,0,4.6],["5a",12,0,1.31]],
+ p:{beton:2900,demir:27,kalip:400,kova:3500,diss:18,biss:100,kovaAdet:1}});
+const KEY="soket-hesabi-v2";
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.projects)){S={projects:DEFP(),cur:0,h:DEFH()};
+  try{const o=JSON.parse(localStorage.getItem("soket-hesabi-v1"));if(o&&o.dims){S.h.dims=o.dims;S.h.bars=o.bars;Object.assign(S.h.p,o.p1||{})}}catch(e){}}
+let list="A",openI=-1;
+const $=id=>document.getElementById(id);
+const nf=(v,d=2)=>new Intl.NumberFormat("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v||0);
+const tl=v=>nf(v)+" TL";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{let s=String(v).trim();if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const x=parseFloat(s);return isFinite(x)?x:0};
+const sv=v=>String(v).replace(".",",");
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const P=()=>S.projects[S.cur];
+
+function lines(t,p){const kg=t.q12+t.q14+t.q16;const r=[["Beton",t.beton,"m³",p.beton],["Demir Q12",t.q12,"kg",p.demir],["Demir Q14",t.q14,"kg",p.demir]];
+  if(t.q16)r.push(["Demir Q16",t.q16,"kg",p.demir]);
+  r.push(["Kalıp işçilik",t.kalip,"m²",p.kalip],["Soket kova boyu",1,"adet",p.kova],["Demir işçilik",kg,"kg",p.diss],["Beton dökümü",t.beton,"m³",p.bdok]);return r}
+const one=(t,p)=>lines(t,p).reduce((s,r)=>s+r[1]*r[3],0);
+function proj(p,L){const pr=p[L];let tot=0,n=0;const q={beton:0,q12:0,q14:0,q16:0,kalip:0};
+  p.types.forEach(t=>{tot+=one(t,pr)*t.n;n+=t.n;for(const k in q)q[k]+=t[k]*t.n});
+  return {tot,n,q,pr}}
+
+function drawProj(){$("psel").innerHTML=S.projects.map((p,i)=>`<option value="${i}"${i===S.cur?" selected":""}>${esc(p.name)}</option>`).join("")}
+$("psel").onchange=e=>{S.cur=+e.target.value;openI=-1;drawAll()};
+
+function drawTypes(){const p=P();
+  $("types").innerHTML=p.types.map((t,i)=>`<div class="card${i===openI?" open":""}" data-i="${i}">
+   <div class="tp"><div><h3>${esc(t.name)}</h3><div class="sub">${esc(t.note||"")}</div></div>
+    <div class="cnt"><button data-a="m" aria-label="Azalt">−</button><b class="num" id="n${i}"></b><button data-a="p" aria-label="Arttır">+</button></div>
+    <div class="sub num" id="q${i}"></div><div class="pr num" id="pr${i}"></div></div>
+   <div class="row"><button class="btn" data-a="e">${i===openI?"Kapat":"Düzenle"}</button></div>
+   <div class="ed"><div class="grid">
+    <label class="f">Ad<input class="t" data-k="name" value="${esc(t.name)}"></label>
+    <label class="f" style="grid-column:span 2">Not / ölçü<input class="t" data-k="note" value="${esc(t.note||"")}"></label>
+    <label class="f">Adet<input inputmode="decimal" data-k="n" value="${sv(t.n)}"></label>
+    <label class="f">Beton (m³)<input inputmode="decimal" data-k="beton" value="${sv(t.beton)}"></label>
+    <label class="f">Kalıp (m²)<input inputmode="decimal" data-k="kalip" value="${sv(t.kalip)}"></label>
+    <label class="f">Q12 (kg)<input inputmode="decimal" data-k="q12" value="${sv(t.q12)}"></label>
+    <label class="f">Q14 (kg)<input inputmode="decimal" data-k="q14" value="${sv(t.q14)}"></label>
+    <label class="f">Q16 (kg)<input inputmode="decimal" data-k="q16" value="${sv(t.q16)}"></label></div>
+    <div class="row"><button class="btn d" data-a="x">Bu tipi sil</button></div></div></div>`).join("");
+  drawTsel();
+}
+$("types").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const c=b.closest("[data-i]"),i=+c.dataset.i,t=P().types[i];
+  if(b.dataset.a==="p")t.n++;else if(b.dataset.a==="m"){if(t.n>0)t.n--}
+  else if(b.dataset.a==="e"){openI=openI===i?-1:i;drawTypes()}
+  else if(b.dataset.a==="x"){P().types.splice(i,1);openI=-1;drawTypes()}
+  const inp=c.querySelector('[data-k="n"]');if(inp&&document.activeElement!==inp)inp.value=sv(t.n);update()});
+$("types").addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;const i=+e.target.closest("[data-i]").dataset.i,t=P().types[i];
+  t[k]=(k==="name"||k==="note")?e.target.value:num(e.target.value);if(k==="name"){e.target.closest(".card").querySelector("h3").textContent=t.name;drawTsel()}update()});
+$("addtype").onclick=()=>{const p=P();p.types.push(ty("T"+(p.types.length+1),"",1,0,0,0,0));openI=p.types.length-1;drawTypes();update()};
+$("addproj").onclick=()=>{const p=P();S.projects.push({name:"Yeni proje "+(S.projects.length+1),A:{...p.A},B:{...p.B},types:[ty("T1","",1,0,0,0,0)]});S.cur=S.projects.length-1;openI=0;drawAll()};
+
+function fields(el,obj,labels,cb){
+  el.innerHTML=Object.keys(labels).map(k=>`<label class="f">${labels[k]}<input inputmode="decimal" data-k="${k}" value="${sv(obj[k])}"></label>`).join("");
+  el.oninput=e=>{const k=e.target.dataset.k;if(!k)return;obj[k]=num(e.target.value);cb()}}
+function drawPrices(){const p=P();
+  $("fl").textContent=p.name+" için. Soket fiyatları her tipin kendi tablosunda, genel toplam fiyatları en alttaki toplam tablosunda kullanılır.";
+  fields($("pA"),p.A,PL,update);fields($("pB"),p.B,PL,update)}
+$("delproj").onclick=e=>{if(S.projects.length<2)return;if(e.target.dataset.c!=="1"){e.target.dataset.c="1";e.target.textContent="Emin misiniz? Tekrar dokunun";return}
+  S.projects.splice(S.cur,1);S.cur=0;e.target.dataset.c="";e.target.textContent="Projeyi sil";drawAll()};
+$("reset").onclick=()=>{const d=DEFP(),nm=P().name,m=d.find(x=>x.name===nm);if(m){S.projects[S.cur]=m}else{const f=d[0];P().A=f.A;P().B=f.B}openI=-1;drawAll()};
+
+/* Hesap sekmesi */
+if(S.h.dims.Y===undefined)S.h.dims.Y=+(S.h.dims.C+S.h.dims.D).toFixed(3);
+const Dof=d=>Math.max(0,d.Y-d.C);
+function hcalc(){const d=S.h.dims,p=S.h.p;d.D=Dof(d);
+  const beton=d.A*d.B*d.E+d.F*d.F1*d.D+d.C*d.F*d.F1-d.H*d.H1*d.C,kalip=(d.F+d.F1)*d.D*2;
+  const byD={};let kg=0;S.h.bars.forEach(b=>{const w=b[2]*b[3]*(KG[b[1]]||0);byD[b[1]]=(byD[b[1]]||0)+w;kg+=w});
+  const r=[["Beton",beton,"m³",p.beton],["Demir",kg,"kg",p.demir],["Kalıp işçilik",kalip,"m²",p.kalip],["Kova boyu çanak işç.",p.kovaAdet,"adet",p.kova],["Demir işçilik",kg,"kg",p.diss],["Beton işçilik",beton,"m³",p.biss]];
+  return {beton,kalip,kg,byD,r,t:r.reduce((s,x)=>s+x[1]*x[3],0)}}
+function drawBars(){const opts=Object.keys(KG).map(k=>`<option value="${k}">Ø${k}</option>`).join("");
+  $("bars").innerHTML=S.h.bars.map((b,i)=>`<div class="bar" data-i="${i}">
+   <input class="t" data-j="0" value="${esc(b[0])}" aria-label="Poz">
+   <select data-j="1" aria-label="Çap">${opts.replace(`value="${b[1]}"`,`value="${b[1]}" selected`)}</select>
+   <input data-j="2" inputmode="decimal" value="${sv(b[2])}" aria-label="Adet">
+   <input data-j="3" inputmode="decimal" value="${sv(b[3])}" aria-label="Boy">
+   <button class="x" data-del="${i}" aria-label="Pozu sil">×</button><span class="kg num" id="kg${i}"></span></div>`).join("")}
+$("bars").addEventListener("input",e=>{const r=e.target.closest(".bar");if(!r)return;const i=+r.dataset.i,j=+e.target.dataset.j;S.h.bars[i][j]=j===0?e.target.value:num(e.target.value);update()});
+$("bars").addEventListener("click",e=>{const i=e.target.dataset.del;if(i===undefined)return;S.h.bars.splice(+i,1);drawBars();update()});
+$("addbar").onclick=()=>{S.h.bars.push([String(S.h.bars.length+1),12,0,0]);drawBars();update()};
+function drawTsel(){$("tsel").innerHTML=P().types.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join("")+`<option value="new">Yeni tip olarak ekle</option>`}
+$("xfer").onclick=()=>{const c=hcalc(),v=$("tsel").value,p=P();let t;
+  if(v==="new"){t=ty("T"+(p.types.length+1),"",1,0,0,0,0);p.types.push(t)}else t=p.types[+v];
+  t.beton=c.beton;t.kalip=c.kalip;t.q12=0;t.q14=0;t.q16=0;
+  {const d=S.h.dims;t.note=`${cm(d.A)}×${cm(d.B)} · soket ${cm(d.C)}+${cm(Dof(d))}`}
+  for(const d in c.byD){const w=c.byD[d];if(+d<=12)t.q12+=w;else if(+d===14)t.q14+=w;else t.q16+=w}
+  drawTypes();update();$("xmsg").textContent=t.name+" güncellendi ("+p.name+")"};
+
+function update(){save();const p=P(),A=proj(p,"A"),X=proj(p,list);
+  $("bigl").textContent=p.name+(list==="A"?" · soket fiyatları":" · genel toplam fiyatları");
+  $("bigv").textContent=tl(X.tot);
+  $("bigs").textContent=X.n+" soket, "+p.types.length+" tip";
+  $("c1").textContent=nf(X.q.beton)+" m³ beton";$("c2").textContent=nf(X.q.q12+X.q.q14+X.q.q16,0)+" kg demir";$("c3").textContent=nf(X.q.kalip)+" m² kalıp";
+  p.types.forEach((t,i)=>{const e=$("n"+i);if(!e)return;e.textContent=nf(t.n,0);
+    $("q"+i).textContent=nf(t.beton)+" m³ · "+nf(t.q12+t.q14+t.q16)+" kg";
+    const o=one(t,p.A);$("pr"+i).innerHTML=`<span>1 soket ${tl(o)}</span><b>${tl(o*t.n)}</b>`});
+  // Özet
+  $("ozl").textContent=p.name+": "+X.n+" soket.";
+  $("tb1").innerHTML=p.types.map(t=>{const o=one(t,X.pr);return `<tr><td>${esc(t.name)}</td><td class="num">${nf(t.n,0)}</td><td class="num">${tl(o)}</td><td class="num">${tl(o*t.n)}</td></tr>`}).join("");
+  $("tf1").innerHTML=`<tr><td>Toplam</td><td class="num">${nf(X.n,0)}</td><td></td><td class="num">${tl(X.tot)}</td></tr>`;
+  const q=X.q,pr=X.pr,kg=q.q12+q.q14+q.q16;
+  const rows=[["Beton",q.beton,"m³",pr.beton],["Demir Q12",q.q12,"kg",pr.demir],["Demir Q14",q.q14,"kg",pr.demir]];
+  if(q.q16)rows.push(["Demir Q16",q.q16,"kg",pr.demir]);
+  rows.push(["Kalıp işçilik",q.kalip,"m²",pr.kalip],["Kova boyu",X.n,"adet",pr.kova],["Demir işçilik",kg,"kg",pr.diss],["Beton dökümü",q.beton,"m³",pr.bdok]);
+  $("tb2").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${nf(r[1])} ${r[2]}</td><td class="num">${tl(r[3])}</td><td class="num">${tl(r[1]*r[3])}</td></tr>`).join("");
+  $("tf2").innerHTML=`<tr><td colspan="3">Genel toplam</td><td class="num">${tl(X.tot)}</td></tr>`;
+  // Hesap
+  const h=hcalc(),dd=S.h.dims;
+  $("ycv").textContent=nf(dd.C)+" m";$("ydv").textContent=nf(dd.D)+" m";
+  $("ywarn").textContent=dd.Y<dd.C?"Soket yüksekliği kova derinliğinden (C) küçük olamaz.":"Soket notu: "+cm(dd.C)+"+"+cm(dd.D)+" = "+cm(dd.Y)+" cm";
+  draw(dd);
+  S.h.bars.forEach((b,i)=>{const e=$("kg"+i);if(e)e.textContent=nf(b[2]*b[3])+" m · "+nf(b[2]*b[3]*(KG[b[1]]||0))+" kg"});
+  $("hres").innerHTML=`<span>Beton</span><b class="num">${nf(h.beton,3)} m³</b><span>Kalıp</span><b class="num">${nf(h.kalip)} m²</b>`+
+   Object.keys(h.byD).sort((a,b)=>a-b).map(k=>`<span>Demir Ø${k}</span><b class="num">${nf(h.byD[k])} kg</b>`).join("")+`<span class="t">Demir toplam</span><b class="t num">${nf(h.kg)} kg</b>`;
+  $("mres").innerHTML=h.r.map(r=>`<span>${r[0]} <small class="num" style="color:var(--mute)">${nf(r[1])} ${r[2]} × ${tl(r[3])}</small></span><b class="num">${tl(r[1]*r[3])}</b>`).join("")+`<span class="t">1 soket maliyeti</span><b class="t num">${tl(h.t)}</b>`;
+}
+function cm(m){return nf(m*100,(Math.round(m*1000)%10)?1:0)}
+function hd(x1,x2,y,ext,label,up){// yatay ölçü çizgisi
+  const ty=up?y-6:y+15;return `<line class="dim" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="dim" x1="${x1}" y1="${y-5}" x2="${x1}" y2="${ext}"/><line class="dim" x1="${x2}" y1="${y-5}" x2="${x2}" y2="${ext}"/>`+
+   `<line class="dim" x1="${x1-4}" y1="${y+4}" x2="${x1+4}" y2="${y-4}"/><line class="dim" x1="${x2-4}" y1="${y+4}" x2="${x2+4}" y2="${y-4}"/><text class="d" x="${(x1+x2)/2}" y="${ty}" text-anchor="middle">${label}</text>`}
+function vd(x,y1,y2,ext,label,left){// dikey ölçü çizgisi
+  return `<line class="dim" x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/><line class="dim" x1="${ext}" y1="${y1}" x2="${x+(left?-5:5)}" y2="${y1}"/><line class="dim" x1="${ext}" y1="${y2}" x2="${x+(left?-5:5)}" y2="${y2}"/>`+
+   `<line class="dim" x1="${x-4}" y1="${y1+4}" x2="${x+4}" y2="${y1-4}"/><line class="dim" x1="${x-4}" y1="${y2+4}" x2="${x+4}" y2="${y2-4}"/><text class="d" x="${left?x-7:x+7}" y="${(y1+y2)/2+4}" text-anchor="${left?"end":"start"}">${label}</text>`}
+function draw(d){
+  const A=Math.max(d.A,.01),B=Math.max(d.B,.01),F=Math.min(d.F,A),F1=Math.min(d.F1,B),H=Math.min(d.H,F),H1=Math.min(d.H1,F1),E=Math.max(d.E,0),C=d.C,Dd=d.D,Y=C+Dd;
+  // Kesit
+  const L=88,R=82,T=36,Bm=48,W=340-L-R,Hh=330-T-Bm,s=Math.min(W/A,Hh/Math.max(E+Y,.01));
+  const cx=L+W/2,y0=T+(E+Y)*s,yb=y0-E*s,yt=yb-Y*s,ax=cx-A*s/2,fx=cx-F*s/2,fr=cx+F*s/2;
+  let g=`<line class="gr" x1="8" y1="${y0}" x2="332" y2="${y0}"/>`+
+   `<rect class="con" x="${ax}" y="${yb}" width="${A*s}" height="${E*s}"/><rect class="ped" x="${fx}" y="${yt}" width="${F*s}" height="${Y*s}"/>`+
+   `<rect class="hole" x="${cx-H*s/2}" y="${yt}" width="${H*s}" height="${C*s}"/>`;
+  g+=hd(ax,ax+A*s,y0+20,y0+2,"A "+cm(d.A),false);
+  g+=hd(fx,fr,yt-14,yt-2,"F "+cm(d.F),true);
+  g+=vd(ax-14,yb,y0,ax-2,"E "+cm(E),true);
+  g+=vd(ax-14,yt,yb,fx-2,"Soket "+cm(Y),true);
+  g+=vd(fr+14,yt,yt+C*s,fr+2,"C "+cm(C),false);
+  if(Dd>0)g+=vd(fr+14,yt+C*s,yb,fr+2,"D "+cm(Dd),false);
+  $("svS").innerHTML=g;
+  {const L=46,R=50,T=26,Bm=30,W=220-L-R,Hh=200-T-Bm,s=Math.min(W/A,Hh/Math.max(E+Y,.01));
+   const cx=L+W/2,y0=T+(E+Y)*s,yb=y0-E*s,yt=yb-Y*s,ax=cx-A*s/2,fx=cx-F*s/2,fr=cx+F*s/2;
+   let h=`<rect class="con" x="${ax}" y="${yb}" width="${A*s}" height="${E*s}"/><rect class="ped" x="${fx}" y="${yt}" width="${F*s}" height="${Y*s}"/><rect class="hole" x="${cx-H*s/2}" y="${yt}" width="${H*s}" height="${C*s}"/>`;
+   h+=hd(ax,ax+A*s,y0+12,y0+2,"A "+cm(d.A),false);
+   h+=hd(fx,fr,yt-10,yt-2,"F "+cm(d.F),true);
+   h+=vd(ax-10,yb,y0,ax-2,cm(E),true);
+   h+=vd(fr+10,yt,yb,fr+2,cm(Y),false);
+   $("svH").innerHTML=h}
+  // Plan
+  const pL=40,pR=78,pT=24,pB=46,pW=340-pL-pR,pH=300-pT-pB,k=Math.min(pW/A,pH/B);
+  const px=pL+pW/2,py=pT+pH/2,x0=px-A*k/2,y1=py-B*k/2;
+  let p=`<rect class="con" x="${x0}" y="${y1}" width="${A*k}" height="${B*k}"/><rect class="ped" x="${px-F*k/2}" y="${py-F1*k/2}" width="${F*k}" height="${F1*k}"/>`+
+   `<rect class="hole" x="${px-H*k/2}" y="${py-H1*k/2}" width="${H*k}" height="${H1*k}"/>`;
+  p+=hd(x0,px,y1+B*k+18,y1+B*k+2,cm(d.A/2),false)+hd(px,x0+A*k,y1+B*k+18,y1+B*k+2,cm(d.A/2),false);
+  p+=`<text class="d" x="${px}" y="${y1+B*k+42}" text-anchor="middle">A ${cm(d.A)}</text>`;
+  p+=vd(x0+A*k+14,y1,py,x0+A*k+2,cm(d.B/2),false)+vd(x0+A*k+14,py,y1+B*k,x0+A*k+2,cm(d.B/2),false);
+  p+=`<text class="d" x="${x0+A*k+40}" y="${py+4}" text-anchor="start">B ${cm(d.B)}</text>`;
+  p+=hd(px-F*k/2,px+F*k/2,y1-10,py-F1*k/2-2,"F "+cm(d.F)+" × F1 "+cm(d.F1),true);
+  p+=`<text x="${px}" y="${py+4}" text-anchor="middle" style="font-size:11px">${H*k>48?"H "+cm(d.H)+"×"+cm(d.H1):""}</text>`;
+  $("svP").innerHTML=p;
+}
+function setList(L){list=L;$("sA").setAttribute("aria-pressed",L==="A");$("sB").setAttribute("aria-pressed",L==="B");update()}
+$("sA").onclick=()=>setList("A");$("sB").onclick=()=>setList("B");
+$("copy").onclick=async()=>{const p=P(),X=proj(p,list);
+  const txt=[p.name+" — "+(list==="A"?"soket fiyatları":"genel toplam fiyatları"),...p.types.map(t=>`${t.name}: ${nf(t.n,0)} adet × ${tl(one(t,X.pr))} = ${tl(one(t,X.pr)*t.n)}`),`Toplam (${X.n} soket): ${tl(X.tot)}`].join("\n");
+  try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="Kopyalandı"}catch(e){$("cmsg").textContent="Kopyalanamadı"}};
+function tab(t){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t))}
+document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab(t);window.scrollTo(0,0)}};
+const toOlcu=()=>{tab("hesap");const y=$("yin");y.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>y.focus({preventScroll:true}),400)};
+$("goOlcu").onclick=toOlcu;$("svH").onclick=toOlcu;
+function drawAll(){drawProj();drawTypes();drawPrices();update()}
+fields($("dT"),S.h.dims,{A:"A – en",B:"B – boy",E:"E – kalınlık"},update);
+fields($("dS"),S.h.dims,{F:"F – en",F1:"F1 – boy"},update);
+fields($("dK"),S.h.dims,{H:"H – en",H1:"H1 – boy",C:"C – derinlik"},update);
+$("yin").value=sv(S.h.dims.Y);
+$("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);update()};
+fields($("pM"),S.h.p,{beton:"Beton (TL/m³)",demir:"Demir (TL/kg)",kalip:"Kalıp işç. (TL/m²)",kova:"Kova boyu çanak (TL)",kovaAdet:"Kova adedi",diss:"Demir işç. (TL/kg)",biss:"Beton işç. (TL/m³)"},update);
+drawBars();drawAll();
+}
+</script>
+</body>
+</html>

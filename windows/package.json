@@ -1,0 +1,18 @@
+{
+  "name": "soket-hesabi",
+  "productName": "Soket Hesabi",
+  "version": "1.0.0",
+  "description": "Soket metraj ve maliyet hesabi",
+  "main": "main.js",
+  "author": "Soket Hesabi",
+  "scripts": { "dist": "electron-builder --win nsis portable --x64 --publish never" },
+  "devDependencies": { "electron": "33.2.1", "electron-builder": "25.1.8" },
+  "build": {
+    "appId": "com.soket.hesabi",
+    "productName": "Soket Hesabi",
+    "files": ["main.js", "index.html"],
+    "directories": { "output": "dist" },
+    "win": { "artifactName": "${productName}-${version}-${target}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Soket Hesabi" }
+  }
+}
