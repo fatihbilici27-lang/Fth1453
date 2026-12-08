@@ -28,12 +28,16 @@ input,select,button{font:inherit;color:inherit}
 
 <style>
 .hero{background:var(--y);color:var(--yi);padding:16px 0 20px}
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:rgba(0,0,0,.1);border-radius:12px;padding:4px;margin-bottom:14px}
+.mods button{height:40px;border:0;border-radius:9px;background:none;color:#121211;font-weight:700;font-size:14px;cursor:pointer;line-height:1.1}
+.mods button[aria-pressed=true]{background:#121211;color:#ffe600}
+body.nosoket .tabs,body.nosoket .psel,body.nosoket section.sk{display:none!important}body.nosoket{padding-bottom:24px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .top h1{font-size:20px;font-weight:800}
 .psel{height:44px;max-width:62%;border:0;border-radius:10px;background:#fff;color:#121211;padding:0 10px;font-weight:700;font-size:15px}
 .big{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:end}
 .big small{display:block;font-size:14px;font-weight:500}
-.big .v{font-size:clamp(32px,9.5vw,48px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.big .v{overflow:hidden;font-size:clamp(32px,9.5vw,48px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 .big svg{width:170px;height:auto;display:block}
 #svH text{font:800 15px "Hanken Grotesk",sans-serif;fill:#121211}#svH .dim{stroke:#121211;stroke-width:1.2;fill:none}
 #svH .con{fill:#8a8a84;stroke:#121211;stroke-width:1.2}#svH .ped{fill:#a9a9a3;stroke:#121211;stroke-width:1.2}#svH .hole{fill:#ffe600;stroke:#121211;stroke-width:1.2;stroke-dasharray:4 3}
@@ -44,7 +48,8 @@ input,select,button{font:inherit;color:inherit}
 .chips span{background:rgba(0,0,0,.08);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:600}
 </style>
 <header class="hero"><div class="wrap">
-  <div class="top"><h1>Soket Hesabı</h1><select class="psel" id="psel" aria-label="Proje"></select></div>
+  <div class="mods" role="tablist" aria-label="Hesap türü"><button data-m="soket">Soket</button><button data-m="lento">Lento / kiriş</button><button data-m="karatas">Karataş / perde</button></div>
+  <div class="top"><h1 id="htitle">Soket Hesabı</h1><select class="psel" id="psel" aria-label="Proje"></select></div>
   <div class="big">
     <div><small id="bigl">Proje toplamı</small><div class="v num" id="bigv">—</div><small id="bigs"></small></div>
     <svg id="svH" viewBox="0 0 220 200" role="img" aria-label="Soket ölçüleri"></svg>
@@ -59,6 +64,7 @@ input,select,button{font:inherit;color:inherit}
 .tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--y)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}
 section{display:none;padding:20px 0}section.on{display:block}
+body.nosoket section.mod.on{display:block}
 section h2{font-size:24px;font-weight:800;margin-bottom:4px}
 .lead{color:var(--mute);margin:0 0 16px;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -91,7 +97,7 @@ select,input.t{text-align:left}select{background:var(--card)}
 </style>
 
 <main class="wrap">
-<section id="soket">
+<section id="soket" class="sk">
   <h2>Soket tipleri</h2>
   <p class="lead">Adetleri değiştirin, miktarlar için “Düzenle”ye dokunun.</p>
   <div id="types"></div>
@@ -112,7 +118,7 @@ tr.st td{font-weight:700;border-bottom:2px solid var(--ink)}
 .seg button{height:40px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--card)}
 </style>
-<section id="ozet">
+<section id="ozet" class="sk">
   <h2>Özet</h2>
   <p class="lead" id="ozl"></p>
   <div class="seg"><button id="sA" aria-pressed="true">Soket fiyatları</button><button id="sB" aria-pressed="false">Genel toplam fiyatları</button></div>
@@ -131,14 +137,14 @@ tr.st td{font-weight:700;border-bottom:2px solid var(--ink)}
 .ref .un{grid-column:3;font-size:12px;color:var(--mute);text-align:right;margin-top:-2px}
 .tag{display:inline-block;background:var(--y);color:var(--yi);font-weight:800;font-size:12px;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}
 </style>
-<section id="fiyat">
+<section id="fiyat" class="sk">
   <h2>Birim fiyatlar</h2>
   <div class="card ref">
     <h3 class="gh">Güncel piyasa fiyatları <span class="tag" id="rdate"></span></h3>
     <p class="note" style="margin-top:0">Kullanmak istediklerinizi işaretleyin, isterseniz önerilen fiyatı değiştirin, sonra listeye uygulayın. İşaretlemediğiniz kalemlerde kendi fiyatınız kalır.</p>
     <div id="refs"></div>
     <div class="grid" style="margin-top:10px"><label class="f" style="grid-column:span 2">Hangi listeye uygulansın?<select id="rtgt">
-      <option value="A">Soket fiyatları (bu proje)</option><option value="B">Genel toplam fiyatları (bu proje)</option><option value="AB">İkisine de (bu proje)</option><option value="M">Ölçüler sekmesi maliyet fiyatları</option></select></label></div>
+      <option value="A">Soket fiyatları (bu proje)</option><option value="B">Genel toplam fiyatları (bu proje)</option><option value="AB">İkisine de (bu proje)</option><option value="M">Ölçüler sekmesi maliyet fiyatları</option><option value="L">Lento / kiriş (beton ve demir)</option><option value="K">Karataş / perde (beton ve demir)</option></select></label></div>
     <div class="row"><button class="btn y" id="rapply">İşaretli fiyatları uygula</button><button class="btn" id="rreset">Önerilenlere dön</button></div>
     <p class="note" id="rmsg" role="status"></p>
     <p class="note">Fiyatlar internetteki piyasa kaynaklarından alınmış ortalamalardır; şehir, tedarikçi ve miktara göre değişir. Demir fiyatı KDV ve nakliye dahildir.</p>
@@ -169,7 +175,7 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
 .figs .hole{fill:light-dark(#fafaf7,#181816);stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
 .figs .gr{stroke:var(--mute);stroke-width:1}
 </style>
-<section id="hesap" class="on">
+<section id="hesap" class="on sk">
   <h2>Ölçüler</h2>
   <p class="lead">Sarı kutulara ölçüleri metre olarak yazın (örnek: 1,25). Çizim, beton, demir ve maliyet hemen değişir.</p>
   <div class="card">
@@ -205,7 +211,7 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
 .sum .t{font-size:20px;font-weight:800;border-top:2px solid var(--ink);padding-top:8px}
 .btn.big2{width:100%;height:56px;font-size:18px}
 </style>
-<section id="teklif" class="tk">
+<section id="teklif" class="tk sk">
   <h2>Teklif / analiz PDF</h2>
   <p class="lead">Seçili projenin metraj özetini PDF yapar. Telefonda paylaşım menüsü açılır (WhatsApp, e-posta, Drive); bilgisayarda PDF olarak kaydedilir.</p>
   <div class="seg"><button id="tTek" aria-pressed="true">Teklif</button><button id="tAna" aria-pressed="false">Analiz sonucu</button></div>
@@ -228,6 +234,8 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
   <button class="btn y big2" id="mkpdf">PDF oluştur ve paylaş</button>
   <p class="note" id="pmsg" role="status"></p>
 </section>
+<section id="m-lento" class="mod"></section>
+<section id="m-karatas" class="mod"></section>
 </main>
 
 <nav class="tabs" role="tablist">
@@ -360,10 +368,13 @@ $("xfer").onclick=()=>{const c=hcalc(),v=$("tsel").value,p=P();let t;
   drawTypes();update();$("xmsg").textContent=t.name+" güncellendi ("+p.name+")"};
 
 function update(){save();const p=P(),A=proj(p,"A"),X=proj(p,list);
-  $("bigl").textContent=p.name+(list==="A"?" · soket fiyatları":" · genel toplam fiyatları");
+  const sk=!S.mod||S.mod==="soket";
+  if(sk){$("bigl").textContent=p.name+(list==="A"?" · soket fiyatları":" · genel toplam fiyatları");
   $("bigv").textContent=tl(X.tot);
   $("bigs").textContent=X.n+" soket, "+p.types.length+" tip";
-  $("c1").textContent=nf(X.q.beton)+" m³ beton";$("c2").textContent=nf(X.q.q12+X.q.q14+X.q.q16,0)+" kg demir";$("c3").textContent=nf(X.q.kalip)+" m² kalıp";
+  $("c1").textContent=nf(X.q.beton)+" m³ beton";$("c2").textContent=nf(X.q.q12+X.q.q14+X.q.q16,0)+" kg demir";$("c3").textContent=nf(X.q.kalip)+" m² kalıp";}
+  else if(window.SKMOD)window.SKMOD.hero();
+  fitBig();
   p.types.forEach((t,i)=>{const e=$("n"+i);if(!e)return;e.textContent=nf(t.n,0);
     $("q"+i).textContent=nf(t.beton)+" m³ · "+nf(t.q12+t.q14+t.q16)+" kg";
     const o=one(t,p.A);$("pr"+i).innerHTML=`<span>1 soket ${tl(o)}</span><b>${tl(o*t.n)}</b>`});
@@ -417,7 +428,7 @@ function draw(d){
    h+=hd(fx,fr,yt-10,yt-2,"F "+cm(d.F),true);
    h+=vd(ax-10,yb,y0,ax-2,cm(E),true);
    h+=vd(fr+10,yt,yb,fr+2,cm(Y),false);
-   $("svH").innerHTML=h}
+   if(!S.mod||S.mod==="soket"){$("svH").setAttribute("viewBox","0 0 220 200");$("svH").innerHTML=h}}
   // Plan
   const pL=40,pR=78,pT=24,pB=46,pW=340-pL-pR,pH=300-pT-pB,k=Math.min(pW/A,pH/B);
   const px=pL+pW/2,py=pT+pH/2,x0=px-A*k/2,y1=py-B*k/2;
@@ -452,6 +463,7 @@ $("refs").addEventListener("input",e=>{const w=e.target.closest(".rw");if(!w)ret
   else if(k==="c"){it.c=e.target.value;it.v=REFS()[i].cls[it.c][2];drawRefs()}save()});
 $("rreset").onclick=()=>{S.ref={date:REFDATE,items:REFS().map(x=>({k:x.k,c:x.c||"",v:x.cls?x.cls[x.c][2]:x.v,on:x.k!=="kova"}))};drawRefs();save();$("rmsg").textContent="Önerilen fiyatlara dönüldü."};
 $("rapply").onclick=()=>{const t=$("rtgt").value,on=S.ref.items.filter(x=>x.on);if(!on.length){$("rmsg").textContent="Hiçbir kalem işaretli değil.";return}
+  if(t==="L"||t==="K"){const n=window.SKMOD?window.SKMOD.applyRef(t,on):0;$("rmsg").textContent=n?n+" fiyat uygulandı: "+$("rtgt").selectedOptions[0].textContent+".":"Bu liste için yalnızca beton ve demir uygulanır; ikisi de işaretli değil.";return}
   const tg=t==="M"?[S.h.p]:t==="AB"?[P().A,P().B]:[P()[t]];
   on.forEach(x=>tg.forEach(o=>{const k=(t==="M"&&x.k==="bdok")?"biss":x.k;o[k]=x.v}));
   drawPrices();fields($("pM"),S.h.p,PM,update);update();
@@ -531,6 +543,7 @@ async function deliver(ab,name){
 $("mkpdf").onclick=async()=>{const b=$("mkpdf");b.disabled=true;$("pmsg").textContent="PDF hazırlanıyor…";
   try{const ab=await makePdf(),T=S.tk,nm=((T.tur==="teklif"?"Teklif ":"Analiz ")+T.no+" "+(T.is||P().name)).replace(/[^\p{L}\p{N} _-]/gu,"").replace(/\s+/g," ").trim()+".pdf";
     $("pmsg").textContent=await deliver(ab,nm)}catch(e){$("pmsg").textContent="PDF oluşturulamadı: "+(e&&e.message||e)}b.disabled=false};
+function fitBig(){const v=$("bigv");v.style.fontSize="";let f=parseFloat(getComputedStyle(v).fontSize);while(v.scrollWidth>v.clientWidth+1&&f>18){f-=1;v.style.fontSize=f+"px"}}
 function setList(L){list=L;$("sA").setAttribute("aria-pressed",L==="A");$("sB").setAttribute("aria-pressed",L==="B");update()}
 $("sA").onclick=()=>setList("A");$("sB").onclick=()=>setList("B");
 $("copy").onclick=async()=>{const p=P(),X=proj(p,list);
@@ -540,7 +553,7 @@ function tab(t){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t))}
 document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab(t);window.scrollTo(0,0)}};
-const toOlcu=()=>{tab("hesap");const y=$("yin");y.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>y.focus({preventScroll:true}),400)};
+const toOlcu=()=>{if(S.mod&&S.mod!=="soket"){const m=document.querySelector("section.mod.on .card");if(m)m.scrollIntoView({behavior:"smooth"});return}tab("hesap");const y=$("yin");y.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>y.focus({preventScroll:true}),400)};
 $("goOlcu").onclick=toOlcu;$("svH").onclick=toOlcu;
 function drawAll(){drawProj();drawTypes();drawPrices();update()}
 fields($("dT"),S.h.dims,{A:"A – en",B:"B – boy",E:"E – kalınlık"},update);
@@ -550,7 +563,15 @@ $("yin").value=sv(S.h.dims.Y);
 $("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);update()};
 fields($("pM"),S.h.p,PM,update);drawRefs();
 drawBars();drawAll();tkInit();
+function setMod(m){S.mod=m;document.querySelectorAll(".mods button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+  document.body.classList.toggle("nosoket",m!=="soket");document.querySelectorAll("section.mod").forEach(x=>x.classList.toggle("on",x.id==="m-"+m));
+  $("htitle").textContent=m==="soket"?"Soket Hesabı":m==="lento"?"Lento / Kiriş":"Karataş / Perde";
+  $("goOlcu").textContent="Ölçüleri gir ›";if(m!=="soket"&&window.SKMOD)window.SKMOD.show(m);update()}
+document.querySelector(".mods").onclick=e=>{const m=e.target.dataset.m;if(m){setMod(m);window.scrollTo(0,0)}};
+window.SK={S,$,nf,tl,esc,num,sv,save,cm,hd,vd,svgPng,deliver,KG,GN,gsum,update,setMod,fitBig};
+window.addEventListener("load",()=>setMod(S.mod||"soket"));
 }
 </script>
+<script src="js/moduller.js"></script>
 </body>
 </html>
