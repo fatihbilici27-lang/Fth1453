@@ -32,7 +32,7 @@ jobs:
         run: |
           cp www/index.html windows/index.html
           cd windows
-          npm install > ../build.log 2>&1 && npm run dist >> ../build.log 2>&1 || { tail -n 40 ../build.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          npm install > ../build.log 2>&1 && npm run dist >> ../build.log 2>&1 || { grep -v "npm warn" ../build.log | tail -n 9 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: windows-exe, path: windows/dist/*.exe }
   release:
