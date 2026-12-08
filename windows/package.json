@@ -1,7 +1,7 @@
 {
   "name": "soket-hesabi",
   "productName": "Soket Hesabi",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Soket metraj ve maliyet hesabi",
   "main": "main.js",
   "author": "Soket Hesabi",

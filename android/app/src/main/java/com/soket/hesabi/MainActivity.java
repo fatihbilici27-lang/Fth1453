@@ -3,7 +3,10 @@ package com.soket.hesabi;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Insets;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowInsets;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -58,6 +61,16 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        web.setBackgroundColor(0xFFFFE600);
+        if (Build.VERSION.SDK_INT >= 30) {
+            web.setOnApplyWindowInsetsListener((v, ins) -> {
+                Insets b = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        } else {
+            web.setFitsSystemWindows(true);
+        }
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
