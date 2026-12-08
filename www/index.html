@@ -184,6 +184,16 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
 <section id="hesap" class="on sk">
   <h2>Ölçüler</h2>
   <p class="lead">Sarı kutulara ölçüleri metre olarak yazın (örnek: 1,25). Çizim, beton, demir ve maliyet hemen değişir.</p>
+  <style>
+  .ai{border:2px solid var(--ink)}.ai .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.ai .thumbs img{height:72px;border-radius:8px;border:1px solid var(--line)}
+  .ai textarea{width:100%;min-height:60px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:15px;background:var(--in)}
+  .ai .pv{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.ai .warn{background:light-dark(#fff4c2,#3a3410);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+  </style>
+  <div class="card ai" id="aicard">
+    <h3 class="gh">Çizimden oku <span class="tag">Yapay zekâ</span></h3>
+    <div id="aibody"><p class="note" style="margin-top:0">Soket detay çiziminin fotoğrafını ya da ekran görüntüsünü yükleyin. Ölçüler ve demir pozları okunur, siz kontrol edip onaylayınca Ölçüler sekmesine yazılır ve isterseniz yeni soket tipi olarak kaydedilir.</p>
+      <p class="note" id="aiwait">Hazırlanıyor…</p></div>
+  </div>
   <div class="card">
     <h3 class="gh">Soket yüksekliği</h3>
     <div class="grid"><label class="f">Soket yüksekliği (m)<input inputmode="decimal" id="yin" class="hi"></label>
@@ -391,6 +401,9 @@ $("bars").addEventListener("input",e=>{const r=e.target.closest(".bar");if(!r)re
 $("bars").addEventListener("click",e=>{const i=e.target.dataset.del;if(i===undefined)return;S.h.bars.splice(+i,1);drawBars();update()});
 $("addbar").onclick=()=>{S.h.bars.push([String(S.h.bars.length+1),12,0,0,"",0,0]);drawBars();update()};
 function drawTsel(){$("tsel").innerHTML=P().types.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join("")+`<option value="new">Yeni tip olarak ekle</option>`}
+function fillType(t){const c=hcalc();t.beton=c.beton;t.kalip=c.kalip;t.q12=0;t.q14=0;t.q16=0;
+  {const d=S.h.dims;t.note=`${cm(d.A)}×${cm(d.B)} · soket ${cm(d.C)}+${cm(Dof(d))}`}
+  for(const d in c.byD){const w=c.byD[d];if(+d<=12)t.q12+=w;else if(+d===14)t.q14+=w;else t.q16+=w}}
 $("xfer").onclick=()=>{const c=hcalc(),v=$("tsel").value,p=P();let t;
   if(v==="new"){t=ty("T"+(p.types.length+1),"",1,0,0,0,0);p.types.push(t)}else t=p.types[+v];
   t.beton=c.beton;t.kalip=c.kalip;t.q12=0;t.q14=0;t.q16=0;
@@ -618,6 +631,56 @@ $("yin").value=sv(S.h.dims.Y);
 $("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);relink();update()};
 fields($("pM"),S.h.p,PM,update);drawRefs();
 drawBars();drawAll();tkInit();
+/* Çizimden okuma (Claude) */
+let AIS=null,aiImgs=[],aiRes=null;
+function aiOff(msg){$("aibody").innerHTML=`<p class="note" style="margin-top:0">${msg}</p>`}
+if(window.AndroidBridge||window.desktopBridge)aiOff("Çizimden okuma Claude'a bağlanarak çalışır; bu program internetsiz olduğu için burada kullanılamaz. Claude uygulamasında ya da claude.ai'de açtığınız Soket Hesabı sürümünde kullanın.");
+else{const t0=setTimeout(()=>{if(!AIS)aiOff("Çizimden okuma yalnızca Claude içinde açılan sürümde (claude.ai ya da Claude uygulaması) çalışır.")},15000);
+  try{if(window.claude&&window.claude.use)window.claude.use("sample").then(async sm=>{clearTimeout(t0);if(!sm){aiOff("Çizimden okuma bu görünümde kullanılamıyor.");return}
+    let ok=false;try{ok=!!(await sm.limits()).images}catch(e){}if(!ok){aiOff("Bu görünümde resim okunamıyor.");return}AIS=sm;aiForm()}).catch(()=>aiOff("Çizimden okuma kullanılamıyor."));
+    else{clearTimeout(t0);aiOff("Çizimden okuma yalnızca Claude içinde açılan sürümde (claude.ai ya da Claude uygulaması) çalışır.")}}catch(e){aiOff("Çizimden okuma kullanılamıyor.")}}
+function aiForm(){$("aibody").innerHTML=`<p class="note" style="margin-top:0">Soket detay çiziminin fotoğrafını ya da ekran görüntüsünü yükleyin (en fazla 3 resim). Ölçüler ve demir pozları okunur; siz kontrol edip onaylayınca Ölçüler sekmesine yazılır, isterseniz yeni soket tipi olarak kaydedilir.</p>
+  <div class="row"><label class="btn y" style="display:inline-flex;align-items:center">Resim seç<input type="file" id="aifile" accept="image/*" multiple hidden></label><button class="btn" id="airun" disabled>Çizimi oku</button></div>
+  <div class="thumbs" id="aith"></div><label class="f">Ek bilgi (isteğe bağlı)<textarea id="ainot" placeholder="Örn. ölçüler cm, kova derinliği 105, T3 soketi"></textarea></label>
+  <p class="note" id="aimsg" role="status"></p><div id="aipv"></div>`;
+  $("aifile").onchange=async e=>{aiImgs=[];const fs=[...e.target.files].slice(0,3);for(const f of fs){const b=await shrinkBlob(f,1600);if(b)aiImgs.push(b)}
+    $("aith").innerHTML="";aiImgs.forEach(b=>{const im=document.createElement("img");im.src=URL.createObjectURL(b);im.alt="Yüklenen çizim";$("aith").appendChild(im)});$("airun").disabled=!aiImgs.length};
+  $("airun").onclick=aiRun}
+function shrinkBlob(file,max){return new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");
+  c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b),"image/jpeg",.9)};im.onerror=()=>res(null);im.src=u})}
+const AIPROMPT=`Sen bir inşaat metraj uzmanısın. Ekteki resim(ler) bir betonarme SOKET (kova/çanak temel) detay çizimidir. Çizimden ölçüleri ve donatı pozlarını oku.
+Uygulamadaki tanımlar (hepsi METRE):
+- A: alt temel tablası eni, B: alt temel tablası boyu, E: alt tabla kalınlığı (yüksekliği)
+- F: soket gövdesi eni, F1: soket gövdesi boyu
+- C: kova (boşluk) derinliği, Y: soket gövdesinin tabla üstünden toplam yüksekliği (C + ek yükseklik). Çizimde "soket yüksekliği 105+195" gibi yazıyorsa Y = 1,05+1,95 = 3,00, C = 1,05.
+- H: kova iç eni, H1: kova iç boyu
+Çizimdeki ölçüler genelde cm'dir; metreye çevir. Göremediğin ya da emin olmadığın ölçüyü null yaz, uydurma.
+Donatı pozları: her poz için poz adı/no, çap (mm, sadece sayı), adet, tek parça boyu (metre; "L=300" ise 3,00). "24Ø14/13" gibi ifadede adet 24, çap 14, aralık 13 cm'dir.
+Her poz için bag alanı: alt tabla boyunca A yönünde uzanıyorsa "A", B yönündeyse "B", soket gövdesinde düşey ise "Y", soket gövdesi etriyesi ise "P", emin değilsen "".
+Çizimde soket adedi yazıyorsa (örn. "28 ADET") adet alanına yaz. Tip adı (örn. "T2") varsa tip alanına yaz.
+SADECE şu biçimde JSON döndür:
+{"tip":"T1"|null,"adet":sayı|null,"olcu":{"A":sayı|null,"B":..,"E":..,"F":..,"F1":..,"C":..,"Y":..,"H":..,"H1":..},"pozlar":[{"poz":"1","cap":14,"adet":12,"boy":3.0,"bag":"A"}],"notlar":["emin olunmayan noktalar, varsayımlar"]}`;
+async function aiRun(){const b=$("airun");b.disabled=true;$("aipv").innerHTML="";$("aimsg").textContent="Çizim okunuyor… (yarım dakika kadar sürebilir)";
+  try{const ek=$("ainot").value.trim();const out=await AIS.json(AIPROMPT+(ek?"\nKullanıcının ek bilgisi: "+ek:""),{images:aiImgs,modelTier:"complex",cache:false});
+    if(!out||typeof out!=="object"||!out.olcu)throw new Error("Çizimden ölçü okunamadı");aiRes=out;aiPreview();$("aimsg").textContent="Okundu. Lütfen kontrol edin; gerekirse düzeltip onaylayın."}
+  catch(e){$("aimsg").textContent=e&&e.code==="not_granted"?"Claude'a erişim izni verilmedi.":e&&e.code==="rate_limited"?"Çok sık denendi, biraz bekleyip tekrar deneyin.":"Okunamadı: "+(e&&e.message||e)}b.disabled=false}
+const AIL={A:"A – tabla eni",B:"B – tabla boyu",E:"E – tabla kalınlığı",F:"F – soket eni",F1:"F1 – soket boyu",Y:"Soket yüksekliği",C:"C – kova derinliği",H:"H – kova eni",H1:"H1 – kova boyu"};
+function aiPreview(){const o=aiRes,d=S.h.dims,eksik=Object.keys(AIL).filter(k=>o.olcu[k]==null);
+  $("aipv").innerHTML=`<div class="pv"><h3 class="gh">Okunan ölçüler (metre)</h3><div class="grid">${Object.keys(AIL).map(k=>`<label class="f">${AIL[k]}<input inputmode="decimal" data-ai="${k}" value="${o.olcu[k]==null?"":sv(o.olcu[k])}" placeholder="şu an ${sv(d[k])}"></label>`).join("")}</div>
+   ${eksik.length?`<div class="warn">Okunamayan ölçüler boş bırakıldı (${eksik.map(k=>AIL[k].split(" –")[0]).join(", ")}); bunlar için şu anki değer kullanılır.</div>`:""}
+   <h3 class="gh" style="margin-top:14px">Okunan demir pozları</h3>
+   <table><thead><tr><th>Poz</th><th>Çap · adet · boy</th></tr></thead><tbody>${(o.pozlar||[]).map(z=>`<tr><td>${esc(z.poz)}<small class="sm">${z.bag&&LB[z.bag]?esc(LB[z.bag].ad):"Sabit"}</small></td><td class="num">Ø${esc(z.cap)} · ${esc(z.adet)} ad · ${sv(z.boy)} m</td></tr>`).join("")||`<tr><td colspan="2">Poz okunamadı; mevcut pozlar korunur.</td></tr>`}</tbody></table>
+   ${(o.notlar||[]).length?`<div class="warn"><b>Notlar:</b> ${o.notlar.map(esc).join(" · ")}</div>`:""}
+   <div class="grid" style="margin-top:12px"><label class="f">Tip adı<input class="t" id="aitip" value="${esc(o.tip||"T"+(P().types.length+1))}"></label><label class="f">Soket adedi<input inputmode="decimal" id="aiadet" value="${sv(o.adet||0)}"></label></div>
+   <div class="row"><button class="btn" id="aiap">Ölçüler sekmesine uygula</button><button class="btn y" id="aisave">Uygula ve yeni tip olarak kaydet</button></div><p class="note" id="aimsg2" role="status"></p></div>`;
+  $("aiap").onclick=()=>{aiApply();$("aimsg2").textContent="Ölçüler ve pozlar uygulandı. Aşağıda kontrol edebilirsiniz."};
+  $("aisave").onclick=()=>{aiApply();const p=P(),t=ty($("aitip").value.trim()||"T"+(p.types.length+1),"",0,0,0,0,0);p.types.push(t);fillType(t);t.n=Math.max(0,Math.round(num($("aiadet").value)));
+    drawTypes();update();$("aimsg2").textContent=`"${t.name}" yeni tip olarak ${p.name} projesine kaydedildi (${t.n} adet). Soketler sekmesinden görebilirsiniz.`}}
+function aiApply(){const d=S.h.dims;document.querySelectorAll("[data-ai]").forEach(e=>{const v=e.value.trim();if(v!=="")d[e.dataset.ai]=num(v)});
+  if(d.Y<d.C)d.Y=d.C;const pz=(aiRes.pozlar||[]).filter(z=>KG[z.cap]&&z.adet>=0&&z.boy>0);
+  if(pz.length){S.h.bars=pz.map(z=>{const L=LB[z.bag]?z.bag:"",b=[String(z.poz),+z.cap,+z.adet,+z.boy,L,0,0];if(L){b[5]=r3(b[3]-LB[L].b(d));b[6]=(L!=="Y"&&b[2]>0)?r3(LB[L].s(d)/b[2]):0}return b})}
+  refreshDims();relink();drawBars();update()}
+function refreshDims(){fields($("dT"),S.h.dims,{A:"A – en",B:"B – boy",E:"E – kalınlık"},dimUp);fields($("dS"),S.h.dims,{F:"F – en",F1:"F1 – boy"},dimUp);fields($("dK"),S.h.dims,{H:"H – en",H1:"H1 – boy",C:"C – derinlik"},dimUp);$("yin").value=sv(S.h.dims.Y)}
 function setMod(m){S.mod=m;document.querySelectorAll(".mods button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
   document.body.classList.toggle("nosoket",m!=="soket");document.querySelectorAll("section.mod").forEach(x=>x.classList.toggle("on",x.id==="m-"+m));
   $("htitle").textContent={soket:"Soket Hesabı",lento:"Lento / Kiriş",karatas:"Karataş / Perde",toplam:"Toplam Maliyet"}[m];if(m==="soket")tkInit();
