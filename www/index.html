@@ -71,6 +71,8 @@ select,input.t{text-align:left}select{background:var(--card)}
 .res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
 .res b{text-align:right}
 .res .t{font-weight:800;font-size:17px;border-top:1px solid var(--line);padding-top:8px}
+.res .gh2{grid-column:1/-1;background:var(--y);color:var(--yi);font-weight:800;padding:5px 8px;border-radius:6px;margin-top:6px}
+.res .sb{font-weight:700;padding-bottom:6px;border-bottom:1px dashed var(--line)}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 .btn{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:700;cursor:pointer}
 .btn.y{background:var(--y);color:var(--yi);border-color:var(--y)}
@@ -102,6 +104,9 @@ th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 th{font-size:12px;color:var(--mute);font-weight:700}
 tfoot td{font-weight:800;border:0;font-size:16px}
+td small.sm{display:block;font-size:13px;color:var(--mute);font-weight:500}
+tr.gr td{background:var(--y);color:var(--yi);font-weight:800;text-align:left;border:0;padding:7px 8px}
+tr.st td{font-weight:700;border-bottom:2px solid var(--ink)}
 .scroll{overflow-x:auto}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--con);border-radius:12px;padding:4px;margin-bottom:12px}
 .seg button{height:40px;border:0;border-radius:9px;background:none;font-weight:700;cursor:pointer}
@@ -111,9 +116,9 @@ tfoot td{font-weight:800;border:0;font-size:16px}
   <h2>Özet</h2>
   <p class="lead" id="ozl"></p>
   <div class="seg"><button id="sA" aria-pressed="true">Soket fiyatları</button><button id="sB" aria-pressed="false">Genel toplam fiyatları</button></div>
-  <div class="card scroll"><table><thead><tr><th>Tip</th><th>Adet</th><th>1 soket</th><th>Toplam</th></tr></thead><tbody id="tb1"></tbody><tfoot id="tf1"></tfoot></table></div>
+  <div class="card scroll"><table><thead><tr><th>Tip</th><th>Adet</th><th>Toplam</th></tr></thead><tbody id="tb1"></tbody><tfoot id="tf1"></tfoot></table></div>
   <h3 style="font-size:18px;margin:18px 0 10px">Toplam miktarlar</h3>
-  <div class="card scroll"><table><thead><tr><th>Kalem</th><th>Miktar</th><th>Fiyat</th><th>Tutar</th></tr></thead><tbody id="tb2"></tbody><tfoot id="tf2"></tfoot></table></div>
+  <div class="card scroll"><table><thead><tr><th>Kalem</th><th>Tutar</th></tr></thead><tbody id="tb2"></tbody><tfoot id="tf2"></tfoot></table></div>
   <div class="row"><button class="btn y" id="copy">Özeti kopyala</button><span id="cmsg" class="note" role="status"></span></div>
 </section>
 
@@ -258,6 +263,13 @@ function proj(p,L){const pr=p[L];let tot=0,n=0;const q={beton:0,q12:0,q14:0,q16:
   p.types.forEach(t=>{tot+=one(t,pr)*t.n;n+=t.n;for(const k in q)q[k]+=t[k]*t.n});
   return {tot,n,q,pr}}
 
+/* Malzeme (m) / İşçilik (i) ayrımı */
+function projRows(X){const q=X.q,pr=X.pr,kg=q.q12+q.q14+q.q16;
+  const r=[["Beton",q.beton,"m³",pr.beton,"m"],["Demir Q12",q.q12,"kg",pr.demir,"m"],["Demir Q14",q.q14,"kg",pr.demir,"m"]];
+  if(q.q16)r.push(["Demir Q16",q.q16,"kg",pr.demir,"m"]);
+  r.push(["Kalıp işçiliği",q.kalip,"m²",pr.kalip,"i"],["Soket kova boyu işçiliği",X.n,"adet",pr.kova,"i"],["Demir işçiliği",kg,"kg",pr.diss,"i"],["Beton dökümü işçiliği",q.beton,"m³",pr.bdok,"i"]);return r}
+const GN={m:"Malzemeler",i:"İşçilik"};
+const gsum=(rows,g)=>rows.filter(x=>x[4]===g).reduce((a,x)=>a+x[1]*x[3],0);
 function drawProj(){$("psel").innerHTML=S.projects.map((p,i)=>`<option value="${i}"${i===S.cur?" selected":""}>${esc(p.name)}</option>`).join("")}
 $("psel").onchange=e=>{S.cur=+e.target.value;openI=-1;drawAll()};
 
@@ -305,7 +317,7 @@ const Dof=d=>Math.max(0,d.Y-d.C);
 function hcalc(){const d=S.h.dims,p=S.h.p;d.D=Dof(d);
   const beton=d.A*d.B*d.E+d.F*d.F1*d.D+d.C*d.F*d.F1-d.H*d.H1*d.C,kalip=(d.F+d.F1)*d.D*2;
   const byD={};let kg=0;S.h.bars.forEach(b=>{const w=b[2]*b[3]*(KG[b[1]]||0);byD[b[1]]=(byD[b[1]]||0)+w;kg+=w});
-  const r=[["Beton",beton,"m³",p.beton],["Demir",kg,"kg",p.demir],["Kalıp işçilik",kalip,"m²",p.kalip],["Kova boyu çanak işç.",p.kovaAdet,"adet",p.kova],["Demir işçilik",kg,"kg",p.diss],["Beton işçilik",beton,"m³",p.biss]];
+  const r=[["Beton",beton,"m³",p.beton,"m"],["Demir",kg,"kg",p.demir,"m"],["Kalıp işçiliği",kalip,"m²",p.kalip,"i"],["Kova boyu çanak işçiliği",p.kovaAdet,"adet",p.kova,"i"],["Demir işçiliği",kg,"kg",p.diss,"i"],["Beton işçiliği",beton,"m³",p.biss,"i"]];
   return {beton,kalip,kg,byD,r,t:r.reduce((s,x)=>s+x[1]*x[3],0)}}
 function drawBars(){const opts=Object.keys(KG).map(k=>`<option value="${k}">Ø${k}</option>`).join("");
   $("bars").innerHTML=S.h.bars.map((b,i)=>`<div class="bar" data-i="${i}">
@@ -335,14 +347,13 @@ function update(){save();const p=P(),A=proj(p,"A"),X=proj(p,list);
     const o=one(t,p.A);$("pr"+i).innerHTML=`<span>1 soket ${tl(o)}</span><b>${tl(o*t.n)}</b>`});
   // Özet
   $("ozl").textContent=p.name+": "+X.n+" soket.";
-  $("tb1").innerHTML=p.types.map(t=>{const o=one(t,X.pr);return `<tr><td>${esc(t.name)}</td><td class="num">${nf(t.n,0)}</td><td class="num">${tl(o)}</td><td class="num">${tl(o*t.n)}</td></tr>`}).join("");
-  $("tf1").innerHTML=`<tr><td>Toplam</td><td class="num">${nf(X.n,0)}</td><td></td><td class="num">${tl(X.tot)}</td></tr>`;
+  $("tb1").innerHTML=p.types.map(t=>{const o=one(t,X.pr);return `<tr><td>${esc(t.name)}<small class="sm num">1 soket ${tl(o)}</small></td><td class="num">${nf(t.n,0)}</td><td class="num">${tl(o*t.n)}</td></tr>`}).join("");
+  $("tf1").innerHTML=`<tr><td>Toplam</td><td class="num">${nf(X.n,0)}</td><td class="num">${tl(X.tot)}</td></tr>`;
   const q=X.q,pr=X.pr,kg=q.q12+q.q14+q.q16;
-  const rows=[["Beton",q.beton,"m³",pr.beton],["Demir Q12",q.q12,"kg",pr.demir],["Demir Q14",q.q14,"kg",pr.demir]];
-  if(q.q16)rows.push(["Demir Q16",q.q16,"kg",pr.demir]);
-  rows.push(["Kalıp işçilik",q.kalip,"m²",pr.kalip],["Kova boyu",X.n,"adet",pr.kova],["Demir işçilik",kg,"kg",pr.diss],["Beton dökümü",q.beton,"m³",pr.bdok]);
-  $("tb2").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${nf(r[1])} ${r[2]}</td><td class="num">${tl(r[3])}</td><td class="num">${tl(r[1]*r[3])}</td></tr>`).join("");
-  $("tf2").innerHTML=`<tr><td colspan="3">Genel toplam</td><td class="num">${tl(X.tot)}</td></tr>`;
+  const rows=projRows(X);
+  $("tb2").innerHTML=["m","i"].map(g=>`<tr class="gr"><td colspan="2">${GN[g]}</td></tr>`+rows.filter(r=>r[4]===g).map(r=>`<tr><td>${r[0]}<small class="sm num">${nf(r[1])} ${r[2]} × ${tl(r[3])}</small></td><td class="num">${tl(r[1]*r[3])}</td></tr>`).join("")+
+    `<tr class="st"><td>${GN[g]} toplamı</td><td class="num">${tl(gsum(rows,g))}</td></tr>`).join("");
+  $("tf2").innerHTML=`<tr><td>Genel toplam</td><td class="num">${tl(X.tot)}</td></tr>`;
   tkSum();
   // Hesap
   const h=hcalc(),dd=S.h.dims;
@@ -352,7 +363,8 @@ function update(){save();const p=P(),A=proj(p,"A"),X=proj(p,list);
   S.h.bars.forEach((b,i)=>{const e=$("kg"+i);if(e)e.textContent=nf(b[2]*b[3])+" m · "+nf(b[2]*b[3]*(KG[b[1]]||0))+" kg"});
   $("hres").innerHTML=`<span>Beton</span><b class="num">${nf(h.beton,3)} m³</b><span>Kalıp</span><b class="num">${nf(h.kalip)} m²</b>`+
    Object.keys(h.byD).sort((a,b)=>a-b).map(k=>`<span>Demir Ø${k}</span><b class="num">${nf(h.byD[k])} kg</b>`).join("")+`<span class="t">Demir toplam</span><b class="t num">${nf(h.kg)} kg</b>`;
-  $("mres").innerHTML=h.r.map(r=>`<span>${r[0]} <small class="num" style="color:var(--mute)">${nf(r[1])} ${r[2]} × ${tl(r[3])}</small></span><b class="num">${tl(r[1]*r[3])}</b>`).join("")+`<span class="t">1 soket maliyeti</span><b class="t num">${tl(h.t)}</b>`;
+  $("mres").innerHTML=["m","i"].map(g=>`<span class="gh2">${GN[g]}</span>`+h.r.filter(r=>r[4]===g).map(r=>`<span>${r[0]} <small class="num" style="color:var(--mute)">${nf(r[1])} ${r[2]} × ${tl(r[3])}</small></span><b class="num">${tl(r[1]*r[3])}</b>`).join("")+
+    `<span class="sb">${GN[g]} toplamı</span><b class="sb num">${tl(gsum(h.r,g))}</b>`).join("")+`<span class="t">1 soket maliyeti</span><b class="t num">${tl(h.t)}</b>`;
 }
 function cm(m){return nf(m*100,(Math.round(m*1000)%10)?1:0)}
 function hd(x1,x2,y,ext,label,up){// yatay ölçü çizgisi
@@ -406,7 +418,8 @@ function tkTur(t){S.tk.tur=t;$("tTek").setAttribute("aria-pressed",t==="teklif")
   document.querySelectorAll(".tkonly").forEach(e=>e.style.display=t==="teklif"?"":"none");$("mkpdf").textContent=(t==="teklif"?"Teklif":"Analiz")+" PDF'i oluştur ve paylaş";update()}
 $("tTek").onclick=()=>tkTur("teklif");$("tAna").onclick=()=>tkTur("analiz");
 function tkSum(){const p=P(),X=proj(p,S.tk.liste),k=S.tk.kdv||0,kd=X.tot*k/100;
-  $("tksum").innerHTML=`<span>${esc(p.name)} · ${X.n} soket</span><b></b><span>Ara toplam</span><b class="num">${tl(X.tot)}</b>`+(k?`<span>KDV %${nf(k,0)}</span><b class="num">${tl(kd)}</b>`:"")+`<span class="t">Genel toplam</span><b class="t num">${tl(X.tot+kd)}</b>`}
+  const R=projRows(X);
+  $("tksum").innerHTML=`<span>${esc(p.name)} · ${X.n} soket</span><b></b><span>Malzeme toplamı</span><b class="num">${tl(gsum(R,"m"))}</b><span>İşçilik toplamı</span><b class="num">${tl(gsum(R,"i"))}</b><span>Ara toplam</span><b class="num">${tl(X.tot)}</b>`+(k?`<span>KDV %${nf(k,0)}</span><b class="num">${tl(kd)}</b>`:"")+`<span class="t">Genel toplam</span><b class="t num">${tl(X.tot+kd)}</b>`}
 function svgPng(el){return new Promise(res=>{const vb=el.viewBox.baseVal,c=el.cloneNode(true),sc=3;
   c.setAttribute("xmlns","http://www.w3.org/2000/svg");c.setAttribute("width",vb.width*sc);c.setAttribute("height",vb.height*sc);
   const st=document.createElementNS("http://www.w3.org/2000/svg","style");
@@ -429,16 +442,19 @@ async function makePdf(){
   const H=(t)=>{if(y>255){doc.addPage();y=20}F("bold");doc.setFontSize(12.5);doc.text(t,M,y);y+=3};
   if(T.tipler){H("Soket tipleri");
     at({startY:y,margin:{left:M,right:M},styles:bs,headStyles:th,theme:"grid",
-      head:[pr?["Tip","Ölçü / açıklama","Adet","1 soket","Toplam"]:["Tip","Ölçü / açıklama","Adet","Beton m³","Demir kg"]],
-      body:p.types.map(t=>{const o=one(t,X.pr);return pr?[t.name,t.note||"",nf(t.n,0),tl(o),tl(o*t.n)]:[t.name,t.note||"",nf(t.n,0),nf(t.beton),nf(t.q12+t.q14+t.q16)]}),
-      columnStyles:{2:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});y=doc.lastAutoTable.finalY+9}
+      head:[pr?["Tip","Ölçü / açıklama","Adet","Malzeme / ad.","İşçilik / ad.","1 soket","Toplam"]:["Tip","Ölçü / açıklama","Adet","Beton m³","Demir kg"]],
+      body:p.types.map(t=>{const L=lines(t,X.pr),mm=L.filter(x=>!/işçilik|kova|dökümü/i.test(x[0])).reduce((a,x)=>a+x[1]*x[3],0),o=one(t,X.pr);
+        return pr?[t.name,t.note||"",nf(t.n,0),tl(mm),tl(o-mm),tl(o),tl(o*t.n)]:[t.name,t.note||"",nf(t.n,0),nf(t.beton),nf(t.q12+t.q14+t.q16)]}),
+      columnStyles:{2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}}});y=doc.lastAutoTable.finalY+9}
   const q=X.q,P2=X.pr,kg=q.q12+q.q14+q.q16;
   if(T.metraj){H("Toplam metraj");
-    const rows=[["Beton",q.beton,"m³",P2.beton],["Demir Q12",q.q12,"kg",P2.demir],["Demir Q14",q.q14,"kg",P2.demir]];if(q.q16)rows.push(["Demir Q16",q.q16,"kg",P2.demir]);
-    rows.push(["Kalıp işçiliği",q.kalip,"m²",P2.kalip],["Soket kova boyu",X.n,"adet",P2.kova],["Demir işçiliği",kg,"kg",P2.diss],["Beton dökümü",q.beton,"m³",P2.bdok]);
+    const rows=projRows(X),nc=pr?5:3,body=[];
+    ["m","i"].forEach(g=>{body.push([{content:GN[g],colSpan:nc,styles:{fillColor:[255,230,0],fontStyle:"bold",textColor:[18,18,17]}}]);
+      rows.filter(r=>r[4]===g).forEach(r=>body.push(pr?[r[0],nf(r[1]),r[2],tl(r[3]),tl(r[1]*r[3])]:[r[0],nf(r[1]),r[2]]));
+      if(pr)body.push([{content:GN[g]+" toplamı",colSpan:4,styles:{fontStyle:"bold"}},{content:tl(gsum(rows,g)),styles:{fontStyle:"bold",halign:"right"}}])});
     at({startY:y,margin:{left:M,right:M},styles:bs,headStyles:th,theme:"grid",head:[pr?["Kalem","Miktar","Birim","Birim fiyat","Tutar"]:["Kalem","Miktar","Birim"]],
-      body:rows.map(r=>pr?[r[0],nf(r[1]),r[2],tl(r[3]),tl(r[1]*r[3])]:[r[0],nf(r[1]),r[2]]),columnStyles:{1:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});y=doc.lastAutoTable.finalY+6}
-  if(pr){const k=T.kdv||0,kd=X.tot*k/100,rows=[["Ara toplam",tl(X.tot)]];if(k)rows.push(["KDV %"+nf(k,0),tl(kd)]);rows.push(["GENEL TOPLAM",tl(X.tot+kd)]);
+      body,columnStyles:{1:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});y=doc.lastAutoTable.finalY+6}
+  if(pr){const k=T.kdv||0,kd=X.tot*k/100,RR=projRows(X),rows=[["Malzeme toplamı",tl(gsum(RR,"m"))],["İşçilik toplamı",tl(gsum(RR,"i"))],["Ara toplam",tl(X.tot)]];if(k)rows.push(["KDV %"+nf(k,0),tl(kd)]);rows.push(["GENEL TOPLAM",tl(X.tot+kd)]);
     if(y>250){doc.addPage();y=20}
     at({startY:y,margin:{left:W-M-92,right:M},theme:"plain",styles:{font:"HG",fontSize:10.5,cellPadding:2},body:rows,columnStyles:{0:{fontStyle:"bold"},1:{halign:"right"}},
       didParseCell:d=>{if(d.row.index===rows.length-1){d.cell.styles.fillColor=[255,230,0];d.cell.styles.fontStyle="bold";d.cell.styles.fontSize=12.5}}});y=doc.lastAutoTable.finalY+9}
