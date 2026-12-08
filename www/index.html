@@ -159,7 +159,11 @@ tr.st td{font-weight:700;border-bottom:2px solid var(--ink)}
 <style>
 .bar{display:grid;grid-template-columns:52px 84px minmax(0,1fr) minmax(0,1fr) 36px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .bar input,.bar select{width:100%;padding:0 6px}
-.bar .kg{grid-column:3/6;font-size:13px;color:var(--mute);text-align:right;margin-top:-2px}
+.bar .lsel{grid-column:1/-1;height:38px;font-size:14px;padding:0 6px}
+.bar .lx{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;background:var(--con);border-radius:10px;padding:8px}
+.bar .lx label{font-size:12px;font-weight:600;color:var(--mute)}.bar .lx input{display:block;width:88px;height:38px;margin-top:2px}
+.bar .lx .ln{font-size:13px;color:var(--ink);flex:1 1 160px}
+.bar .kg{grid-column:1/-1;font-size:13px;color:var(--mute);text-align:right;margin-top:-2px}
 .bar .lk{grid-column:1/3;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute);min-height:32px}
 .bar .lk input{width:20px;height:20px;accent-color:#121211;margin:0}
 .bar .x{width:36px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
@@ -189,7 +193,8 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
     <h3 class="gh">Temel</h3><div class="grid" id="dT"></div>
     <h3 class="gh">Soket gövdesi</h3><div class="grid" id="dS"></div>
     <h3 class="gh">Kova (boşluk)</h3><div class="grid" id="dK"></div>
-    <p class="note">Ölçüler metre. Beton = A·B·E + F·F1·(C+D) − H·H1·C · Kalıp = (F+F1)·D·2</p></div>
+    <label class="chk"><input type="checkbox" id="tkal">Temel tablanın kenar kalıbını da ekle (2·(A+B)·E)</label>
+    <p class="note">Ölçüler metre. Beton = A·B·E + F·F1·(C+D) − H·H1·C · Kalıp = (F+F1)·D·2 (Excel'deki gibi; kutu işaretliyse tabla kenarı da eklenir)</p></div>
   <div class="card figs"><figure><figcaption>Kesit</figcaption><svg id="svS" viewBox="0 0 340 330" role="img" aria-label="Soket kesiti"></svg></figure>
     <figure><figcaption>Plan</figcaption><svg id="svP" viewBox="0 0 340 300" role="img" aria-label="Soket planı"></svg></figure>
     <p class="note" style="grid-column:1/-1">Çizim ölçeklidir, ölçüler cm.</p></div>
@@ -197,7 +202,7 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
     <div class="bar hd"><span>Poz</span><span>Çap</span><span>Adet</span><span>Boy (m)</span><span></span></div>
     <div id="bars"></div>
     <div class="row"><button class="btn" id="addbar">+ Poz ekle</button></div>
-    <p class="note">"Yüksekliğe bağlı" işaretli pozların boyu, soket yüksekliğini değiştirdiğinizde aynı miktarda uzar ya da kısalır (dikey demirler için).</p>
+    <p class="note">Her pozu bir ölçüye bağlayabilirsiniz. "Temel A yönünde" seçilen pozun boyu A + ek boy olur, adedi B ÷ aralık ile hesaplanır. Ölçüleri değiştirince bağlı pozların boyu ve adedi kendiliğinden değişir. "Sabit" pozlar elle girdiğiniz gibi kalır.</p>
   </div>
   <div class="card res" id="hres"></div>
   <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Maliyet fiyatları</h3><div class="grid" id="pM"></div></div>
@@ -351,10 +356,22 @@ $("reset").onclick=()=>{const d=DEFP(),nm=P().name,m=d.find(x=>x.name===nm);if(m
 if(S.h.dims.Y===undefined)S.h.dims.Y=+(S.h.dims.C+S.h.dims.D).toFixed(3);
 const Dof=d=>Math.max(0,d.Y-d.C);
 function hcalc(){const d=S.h.dims,p=S.h.p;d.D=Dof(d);
-  const beton=d.A*d.B*d.E+d.F*d.F1*d.D+d.C*d.F*d.F1-d.H*d.H1*d.C,kalip=(d.F+d.F1)*d.D*2;
+  const beton=d.A*d.B*d.E+d.F*d.F1*d.D+d.C*d.F*d.F1-d.H*d.H1*d.C,kalip=(d.F+d.F1)*d.D*2+(S.h.tkal?2*(d.A+d.B)*d.E:0);
   const byD={};let kg=0;S.h.bars.forEach(b=>{const w=b[2]*b[3]*(KG[b[1]]||0);byD[b[1]]=(byD[b[1]]||0)+w;kg+=w});
   const r=[["Beton",beton,"m³",p.beton,"m"],["Demir",kg,"kg",p.demir,"m"],["Kalıp işçiliği",kalip,"m²",p.kalip,"i"],["Kova boyu çanak işçiliği",p.kovaAdet,"adet",p.kova,"i"],["Demir işçiliği",kg,"kg",p.diss,"i"],["Beton işçiliği",beton,"m³",p.biss,"i"]];
   return {beton,kalip,kg,byD,r,t:r.reduce((s,x)=>s+x[1]*x[3],0)}}
+/* Demir pozlarını ölçülere bağlama: [poz, çap, adet, boy, bağ, ek boy, aralık] */
+const LB={A:{ad:"Temel A yönünde",b:d=>d.A,s:d=>d.B,f:"A",fs:"B"},B:{ad:"Temel B yönünde",b:d=>d.B,s:d=>d.A,f:"B",fs:"A"},
+  Y:{ad:"Soket dikey (yükseklik)",b:d=>d.Y,s:d=>2*(d.F+d.F1),f:"soket yüksekliği",fs:"soket çevresi"},
+  P:{ad:"Soket etriyesi (çevre)",b:d=>2*(d.F+d.F1),s:d=>d.Y,f:"soket çevresi 2(F+F1)",fs:"soket yüksekliği"}};
+const r3=v=>Math.round(v*1000)/1000;
+S.h.bars.forEach(b=>{if(b[4]===true)b[4]="Y";else if(!b[4])b[4]="";if(b[5]==null)b[5]=0;if(b[6]==null)b[6]=0});
+if(!S.h.lk2){const d=S.h.dims;S.h.bars.forEach(b=>{const L={"1A":"A","1":"B","3":"Y"}[String(b[0]).trim()];
+  if(L&&!b[4]){b[4]=L;b[5]=r3(b[3]-LB[L].b(d));b[6]=(L!=="Y"&&b[2]>0)?r3(LB[L].s(d)/b[2]):0}});S.h.lk2=true}
+function relink(){const d=S.h.dims;S.h.bars.forEach(b=>{const L=LB[b[4]];if(!L)return;b[3]=r3(Math.max(0,L.b(d)+b[5]));if(b[6]>0)b[2]=Math.max(0,Math.ceil(L.s(d)/b[6]-1e-9))});syncBars()}
+function lnote(b){const L=LB[b[4]];if(!L)return"";const e=b[5];return `Boy = ${L.f} ${e<0?"−":"+"} ${nf(Math.abs(e))} m · `+(b[6]>0?`adet = ${L.fs} ÷ ${nf(b[6])} m`:"adet elle")}
+function syncBars(){document.querySelectorAll("#bars .bar").forEach(r=>{const b=S.h.bars[+r.dataset.i];if(!b)return;
+  [2,3].forEach(j=>{const e=r.querySelector(`[data-j="${j}"]`);if(e&&document.activeElement!==e)e.value=sv(b[j])});const n=r.querySelector(".ln");if(n)n.textContent=lnote(b)})}
 function drawBars(){const opts=Object.keys(KG).map(k=>`<option value="${k}">Ø${k}</option>`).join("");
   $("bars").innerHTML=S.h.bars.map((b,i)=>`<div class="bar" data-i="${i}">
    <input class="t" data-j="0" value="${esc(b[0])}" aria-label="Poz">
@@ -362,12 +379,17 @@ function drawBars(){const opts=Object.keys(KG).map(k=>`<option value="${k}">Ø${
    <input data-j="2" inputmode="decimal" value="${sv(b[2])}" aria-label="Adet">
    <input data-j="3" inputmode="decimal" value="${sv(b[3])}" aria-label="Boy">
    <button class="x" data-del="${i}" aria-label="Pozu sil">×</button>
-   <label class="lk"><input type="checkbox" data-j="4"${b[4]?" checked":""}>Yüksekliğe bağlı</label><span class="kg num" id="kg${i}"></span></div>`).join("")}
-$("bars").addEventListener("input",e=>{const r=e.target.closest(".bar");if(!r)return;const i=+r.dataset.i,j=+e.target.dataset.j,b=S.h.bars[i],Y=S.h.dims.Y;
-  if(j===4){b[4]=e.target.checked;b[5]=+(b[3]-Y).toFixed(3)}else{b[j]=j===0?e.target.value:num(e.target.value);if(j===3&&b[4])b[5]=+(b[3]-Y).toFixed(3)}update()});
-function linkBars(){const Y=S.h.dims.Y;let ch=false;S.h.bars.forEach(b=>{if(b[4]){const v=+(b[5]+Y).toFixed(3);if(b[3]!==v){b[3]=Math.max(0,v);ch=true}}});if(ch)drawBars()}
+   <select class="lsel" data-j="4" aria-label="Ölçüye bağla"><option value="">Sabit (elle)</option>${Object.keys(LB).map(k=>`<option value="${k}"${b[4]===k?" selected":""}>${LB[k].ad}</option>`).join("")}</select>
+   <span class="kg num" id="kg${i}"></span>
+   ${b[4]?`<div class="lx"><label>Ek boy (m)<input data-j="5" inputmode="decimal" value="${sv(b[5])}"></label><label>Aralık (m)<input data-j="6" inputmode="decimal" value="${sv(b[6])}"></label><span class="ln">${lnote(b)}</span></div>`:""}</div>`).join("")}
+$("bars").addEventListener("input",e=>{const r=e.target.closest(".bar");if(!r)return;const i=+r.dataset.i,j=+e.target.dataset.j,b=S.h.bars[i],d=S.h.dims;
+  if(j===4){const L=LB[e.target.value];b[4]=e.target.value;if(L){b[5]=r3(b[3]-L.b(d));b[6]=(b[2]>0&&e.target.value!=="Y")?r3(L.s(d)/b[2]):0}else{b[5]=0;b[6]=0}drawBars()}
+  else if(j===5||j===6){b[j]=num(e.target.value);relink()}
+  else{b[j]=j===0?e.target.value:num(e.target.value);const L=LB[b[4]];
+    if(L&&j===3){b[5]=r3(b[3]-L.b(d));syncBars()}if(L&&j===2&&b[6]>0&&b[2]>0){b[6]=r3(L.s(d)/b[2]);syncBars()}}
+  update()});
 $("bars").addEventListener("click",e=>{const i=e.target.dataset.del;if(i===undefined)return;S.h.bars.splice(+i,1);drawBars();update()});
-$("addbar").onclick=()=>{S.h.bars.push([String(S.h.bars.length+1),12,0,0]);drawBars();update()};
+$("addbar").onclick=()=>{S.h.bars.push([String(S.h.bars.length+1),12,0,0,"",0,0]);drawBars();update()};
 function drawTsel(){$("tsel").innerHTML=P().types.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join("")+`<option value="new">Yeni tip olarak ekle</option>`}
 $("xfer").onclick=()=>{const c=hcalc(),v=$("tsel").value,p=P();let t;
   if(v==="new"){t=ty("T"+(p.types.length+1),"",1,0,0,0,0);p.types.push(t)}else t=p.types[+v];
@@ -587,11 +609,13 @@ document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab
 const toOlcu=()=>{if(S.mod&&S.mod!=="soket"){const m=document.querySelector("section.mod.on .card");if(m)m.scrollIntoView({behavior:"smooth"});return}tab("hesap");const y=$("yin");y.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>y.focus({preventScroll:true}),400)};
 $("goOlcu").onclick=toOlcu;$("svH").onclick=toOlcu;
 function drawAll(){drawProj();drawTypes();drawPrices();update()}
-fields($("dT"),S.h.dims,{A:"A – en",B:"B – boy",E:"E – kalınlık"},update);
-fields($("dS"),S.h.dims,{F:"F – en",F1:"F1 – boy"},update);
-fields($("dK"),S.h.dims,{H:"H – en",H1:"H1 – boy",C:"C – derinlik"},update);
+const dimUp=()=>{relink();update()};
+$("tkal").checked=!!S.h.tkal;$("tkal").onchange=e=>{S.h.tkal=e.target.checked;update()};
+fields($("dT"),S.h.dims,{A:"A – en",B:"B – boy",E:"E – kalınlık"},dimUp);
+fields($("dS"),S.h.dims,{F:"F – en",F1:"F1 – boy"},dimUp);
+fields($("dK"),S.h.dims,{H:"H – en",H1:"H1 – boy",C:"C – derinlik"},dimUp);
 $("yin").value=sv(S.h.dims.Y);
-$("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);linkBars();update()};
+$("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);relink();update()};
 fields($("pM"),S.h.p,PM,update);drawRefs();
 drawBars();drawAll();tkInit();
 function setMod(m){S.mod=m;document.querySelectorAll(".mods button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
