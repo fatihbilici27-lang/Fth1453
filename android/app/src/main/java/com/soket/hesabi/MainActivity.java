@@ -15,6 +15,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import java.io.File;
@@ -61,17 +62,19 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
-        web.setBackgroundColor(0xFFFFE600);
+        final FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFFFFE600);
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         if (Build.VERSION.SDK_INT >= 30) {
-            web.setOnApplyWindowInsetsListener((v, ins) -> {
+            root.setOnApplyWindowInsetsListener((v, ins) -> {
                 Insets b = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 v.setPadding(b.left, b.top, b.right, b.bottom);
                 return WindowInsets.CONSUMED;
             });
         } else {
-            web.setFitsSystemWindows(true);
+            root.setFitsSystemWindows(true);
         }
-        setContentView(web);
+        setContentView(root);
         web.loadUrl("file:///android_asset/index.html");
     }
 

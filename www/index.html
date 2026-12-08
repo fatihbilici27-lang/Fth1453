@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#141413);--card:light-dark(#fff,#1f1f1d);--ink:light-dark(#121211,#efefe9);--mute:light-dark(#62625d,#a3a39b);--line:light-dark(#d8d8d4,#34342f);--con:light-dark(#d8d8d4,#3a3a35);--in:light-dark(#fffbcc,#2a2817);--y:#ffe600;--yi:#121211}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
 h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
 input,select,button{font:inherit;color:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
@@ -31,7 +31,7 @@ input,select,button{font:inherit;color:inherit}
 .mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:rgba(0,0,0,.1);border-radius:12px;padding:4px;margin-bottom:14px}
 .mods button{height:44px;border:0;border-radius:9px;background:none;color:#121211;font-weight:700;font-size:13px;padding:0 2px;cursor:pointer;line-height:1.1}
 .mods button[aria-pressed=true]{background:#121211;color:#ffe600}
-body.nosoket .tabs,body.nosoket .psel,body.nosoket section.sk{display:none!important}body.nosoket{padding-bottom:24px}
+body.nosoket .tabs,body.nosoket .psel,body.nosoket section.sk{display:none!important}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .top h1{font-size:20px;font-weight:800}
 .psel{height:44px;max-width:62%;border:0;border-radius:10px;background:#fff;color:#121211;padding:0 10px;font-weight:700;font-size:15px}
@@ -64,9 +64,9 @@ body.nosoket .tabs,body.nosoket .psel,body.nosoket section.sk{display:none!impor
 </div></header>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{border:0;background:none;height:64px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
-.tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--y)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tabs button{border:0;background:none;height:56px;font-size:14px;font-weight:700;color:var(--mute);cursor:pointer;border-bottom:4px solid transparent;padding:0 2px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--y);background:light-dark(#fffbe0,#26240f)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}
 section{display:none;padding:20px 0}section.on{display:block}
 body.nosoket section.mod.on{display:block}
@@ -101,6 +101,13 @@ select,input.t{text-align:left}select{background:var(--card)}
 .open .ed{display:block}
 </style>
 
+<nav class="tabs" role="tablist">
+  <button role="tab" data-t="hesap" aria-selected="true">Ölçüler</button>
+  <button role="tab" data-t="soket" aria-selected="false">Soketler</button>
+  <button role="tab" data-t="ozet" aria-selected="false">Özet</button>
+  <button role="tab" data-t="fiyat" aria-selected="false">Fiyatlar</button>
+  <button role="tab" data-t="teklif" aria-selected="false">Teklif</button>
+</nav>
 <main class="wrap">
 <section id="soket" class="sk">
   <h2>Soket tipleri</h2>
@@ -264,13 +271,7 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
 <section id="m-toplam" class="mod"></section>
 </main>
 
-<nav class="tabs" role="tablist">
-  <button role="tab" data-t="hesap" aria-selected="true">Ölçüler</button>
-  <button role="tab" data-t="soket" aria-selected="false">Soketler</button>
-  <button role="tab" data-t="ozet" aria-selected="false">Özet</button>
-  <button role="tab" data-t="fiyat" aria-selected="false">Fiyatlar</button>
-  <button role="tab" data-t="teklif" aria-selected="false">Teklif</button>
-</nav>
+
 
 <script src="js/fiyatlar.js"></script>
 <script src="js/fonts.js"></script>
@@ -632,7 +633,7 @@ $("copy").onclick=async()=>{const p=P(),X=proj(p,list);
 function tab(t){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t))}
-document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab(t);window.scrollTo(0,0)}};
+document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab(t);const y=document.querySelector(".tabs").offsetTop;if(window.scrollY>y)window.scrollTo(0,y)}};
 const toOlcu=()=>{if(S.mod&&S.mod!=="soket"){const m=document.querySelector("section.mod.on .card");if(m)m.scrollIntoView({behavior:"smooth"});return}tab("hesap");const y=$("yin");y.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>y.focus({preventScroll:true}),400)};
 $("goOlcu").onclick=toOlcu;$("svH").onclick=toOlcu;
 function drawAll(){drawProj();drawTypes();drawPrices();update()}
