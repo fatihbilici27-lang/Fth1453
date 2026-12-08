@@ -6,8 +6,10 @@ android {
         applicationId "com.soket.hesabi"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0-deneme"
+        versionCode 2
+        versionName "1.1-deneme"
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+dependencies { implementation 'androidx.core:core:1.13.1' }

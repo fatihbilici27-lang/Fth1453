@@ -54,8 +54,8 @@ input,select,button{font:inherit;color:inherit}
 </div></header>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{border:0;background:none;height:64px;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;height:64px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;border-top:3px solid transparent}
 .tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--y)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0b4f8a;outline-offset:2px}
 section{display:none;padding:20px 0}section.on{display:block}
@@ -172,6 +172,37 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
     <div class="row"><button class="btn y" id="xfer">Aktar</button><span class="note" id="xmsg" role="status"></span></div>
     <p class="note">Ø12 ve altı Q12'ye, Ø14 Q14'e, Ø16 ve üstü Q16'ya yazılır.</p></div>
 </section>
+<style>
+.tk textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px;background:var(--in);resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px;accent-color:#121211}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.sum b{text-align:right}
+.sum .t{font-size:20px;font-weight:800;border-top:2px solid var(--ink);padding-top:8px}
+.btn.big2{width:100%;height:56px;font-size:18px}
+</style>
+<section id="teklif" class="tk">
+  <h2>Teklif / analiz PDF</h2>
+  <p class="lead">Seçili projenin metraj özetini PDF yapar. Telefonda paylaşım menüsü açılır (WhatsApp, e-posta, Drive); bilgisayarda PDF olarak kaydedilir.</p>
+  <div class="seg"><button id="tTek" aria-pressed="true">Teklif</button><button id="tAna" aria-pressed="false">Analiz sonucu</button></div>
+  <div class="card"><h3 class="gh">Belge bilgileri</h3><div class="grid">
+    <label class="f" style="grid-column:span 2">Firma adı<input class="t" data-tk="firma" placeholder="Firmanızın adı"></label>
+    <label class="f">Telefon<input class="t" data-tk="tel" inputmode="tel"></label>
+    <label class="f" style="grid-column:span 2">Sayın (müşteri)<input class="t" data-tk="musteri"></label>
+    <label class="f">Belge no<input class="t" data-tk="no"></label>
+    <label class="f" style="grid-column:span 2">İş / proje adı<input class="t" data-tk="is" placeholder="Boş kalırsa proje adı yazılır"></label>
+    <label class="f tkonly">Geçerlilik (gün)<input inputmode="numeric" data-tk="gun"></label>
+    <label class="f">KDV (%)<input inputmode="decimal" data-tk="kdv"></label>
+    <label class="f">Fiyat listesi<select data-tk="liste"><option value="A">Soket fiyatları</option><option value="B">Genel toplam fiyatları</option></select></label></div></div>
+  <div class="card"><h3 class="gh">PDF'e girecekler</h3>
+    <label class="chk"><input type="checkbox" data-tk="tipler">Soket tipleri tablosu</label>
+    <label class="chk"><input type="checkbox" data-tk="metraj">Toplam metraj (beton, demir, kalıp…)</label>
+    <label class="chk"><input type="checkbox" data-tk="fiyat">Fiyatlar ve toplamlar</label>
+    <label class="chk"><input type="checkbox" data-tk="olcu">Ölçü hesabı ve çizim (Ölçüler sekmesi)</label></div>
+  <div class="card"><h3 class="gh">Notlar ve şartlar</h3><textarea data-tk="not" placeholder="Örn. ödeme şekli, teslim süresi, fiyata dahil olmayanlar"></textarea></div>
+  <div class="card sum" id="tksum"></div>
+  <button class="btn y big2" id="mkpdf">PDF oluştur ve paylaş</button>
+  <p class="note" id="pmsg" role="status"></p>
+</section>
 </main>
 
 <nav class="tabs" role="tablist">
@@ -179,8 +210,12 @@ input.hi{background:var(--y);color:var(--yi);border-color:#c9b500;font-weight:80
   <button role="tab" data-t="soket" aria-selected="false">Soketler</button>
   <button role="tab" data-t="ozet" aria-selected="false">Özet</button>
   <button role="tab" data-t="fiyat" aria-selected="false">Fiyatlar</button>
+  <button role="tab" data-t="teklif" aria-selected="false">Teklif</button>
 </nav>
 
+<script src="js/fonts.js"></script>
+<script src="js/jspdf.umd.min.js"></script>
+<script src="js/jspdf.plugin.autotable.min.js"></script>
 <script>
 {
 const KG={8:.395,10:.617,12:.888,14:1.208,16:1.578,18:1.998,20:2.466,22:2.984,24:3.551,25:3.853,26:4.168};
@@ -204,6 +239,7 @@ const KEY="soket-hesabi-v2";
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.projects)){S={projects:DEFP(),cur:0,h:DEFH()};
   try{const o=JSON.parse(localStorage.getItem("soket-hesabi-v1"));if(o&&o.dims){S.h.dims=o.dims;S.h.bars=o.bars;Object.assign(S.h.p,o.p1||{})}}catch(e){}}
+if(!S.tk)S.tk={tur:"teklif",firma:"",tel:"",musteri:"",no:new Date().getFullYear()+"-001",is:"",gun:15,kdv:20,liste:"A",tipler:true,metraj:true,fiyat:true,olcu:false,not:""};
 let list="A",openI=-1;
 const $=id=>document.getElementById(id);
 const nf=(v,d=2)=>new Intl.NumberFormat("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v||0);
@@ -307,6 +343,7 @@ function update(){save();const p=P(),A=proj(p,"A"),X=proj(p,list);
   rows.push(["Kalıp işçilik",q.kalip,"m²",pr.kalip],["Kova boyu",X.n,"adet",pr.kova],["Demir işçilik",kg,"kg",pr.diss],["Beton dökümü",q.beton,"m³",pr.bdok]);
   $("tb2").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${nf(r[1])} ${r[2]}</td><td class="num">${tl(r[3])}</td><td class="num">${tl(r[1]*r[3])}</td></tr>`).join("");
   $("tf2").innerHTML=`<tr><td colspan="3">Genel toplam</td><td class="num">${tl(X.tot)}</td></tr>`;
+  tkSum();
   // Hesap
   const h=hcalc(),dd=S.h.dims;
   $("ycv").textContent=nf(dd.C)+" m";$("ydv").textContent=nf(dd.D)+" m";
@@ -360,6 +397,77 @@ function draw(d){
   p+=`<text x="${px}" y="${py+4}" text-anchor="middle" style="font-size:11px">${H*k>48?"H "+cm(d.H)+"×"+cm(d.H1):""}</text>`;
   $("svP").innerHTML=p;
 }
+/* Teklif / PDF */
+const TKN=["gun","kdv"];
+function tkInit(){document.querySelectorAll("[data-tk]").forEach(el=>{const k=el.dataset.tk,v=S.tk[k];
+  if(el.type==="checkbox")el.checked=!!v;else el.value=TKN.includes(k)?sv(v):v;
+  el.oninput=el.onchange=()=>{S.tk[k]=el.type==="checkbox"?el.checked:TKN.includes(k)?num(el.value):el.value;update()}});tkTur(S.tk.tur)}
+function tkTur(t){S.tk.tur=t;$("tTek").setAttribute("aria-pressed",t==="teklif");$("tAna").setAttribute("aria-pressed",t==="analiz");
+  document.querySelectorAll(".tkonly").forEach(e=>e.style.display=t==="teklif"?"":"none");$("mkpdf").textContent=(t==="teklif"?"Teklif":"Analiz")+" PDF'i oluştur ve paylaş";update()}
+$("tTek").onclick=()=>tkTur("teklif");$("tAna").onclick=()=>tkTur("analiz");
+function tkSum(){const p=P(),X=proj(p,S.tk.liste),k=S.tk.kdv||0,kd=X.tot*k/100;
+  $("tksum").innerHTML=`<span>${esc(p.name)} · ${X.n} soket</span><b></b><span>Ara toplam</span><b class="num">${tl(X.tot)}</b>`+(k?`<span>KDV %${nf(k,0)}</span><b class="num">${tl(kd)}</b>`:"")+`<span class="t">Genel toplam</span><b class="t num">${tl(X.tot+kd)}</b>`}
+function svgPng(el){return new Promise(res=>{const vb=el.viewBox.baseVal,c=el.cloneNode(true),sc=3;
+  c.setAttribute("xmlns","http://www.w3.org/2000/svg");c.setAttribute("width",vb.width*sc);c.setAttribute("height",vb.height*sc);
+  const st=document.createElementNS("http://www.w3.org/2000/svg","style");
+  st.textContent="text{font:600 13px Arial,sans-serif;fill:#121211}.dim{stroke:#c1121f;stroke-width:1;fill:none}text.d{fill:#c1121f;font-weight:800}.con{fill:#c9c9c4;stroke:#121211;stroke-width:1.2}.ped{fill:#b3b3ad;stroke:#121211;stroke-width:1.2}.hole{fill:#fff;stroke:#121211;stroke-width:1.2;stroke-dasharray:4 3}.gr{stroke:#888;stroke-width:1}";
+  c.insertBefore(st,c.firstChild);const img=new Image();
+  img.onload=()=>{const cv=document.createElement("canvas");cv.width=vb.width*sc;cv.height=vb.height*sc;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);res({d:cv.toDataURL("image/png"),r:vb.height/vb.width})};
+  img.onerror=()=>res(null);img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c))})}
+async function makePdf(){
+  const J=window.jspdf;if(!J||!window.SOKET_FONTS)throw new Error("PDF modülü yüklenemedi");
+  const doc=new J.jsPDF({unit:"mm",format:"a4"}),AT=window.jspdf_autotable,at=(o)=>(AT&&(AT.autoTable||AT.default))?(AT.autoTable||AT.default)(doc,o):doc.autoTable(o);
+  doc.addFileToVFS("hg-r.ttf",SOKET_FONTS.r);doc.addFont("hg-r.ttf","HG","normal");doc.addFileToVFS("hg-b.ttf",SOKET_FONTS.b);doc.addFont("hg-b.ttf","HG","bold");
+  const T=S.tk,p=P(),X=proj(p,T.liste),teklif=T.tur==="teklif",W=210,M=14,F=(w)=>doc.setFont("HG",w||"normal");
+  const tarih=new Date().toLocaleDateString("tr-TR"),title=teklif?"FİYAT TEKLİFİ":"METRAJ ANALİZİ";
+  doc.setFillColor(255,230,0);doc.rect(0,0,W,32,"F");doc.setTextColor(18,18,17);
+  F("bold");doc.setFontSize(17);doc.text(T.firma||"",M,14);F();doc.setFontSize(10);if(T.tel)doc.text("Tel: "+T.tel,M,21);
+  F("bold");doc.setFontSize(18);doc.text(title,W-M,14,{align:"right"});F();doc.setFontSize(10);doc.text(`No: ${T.no}    Tarih: ${tarih}`,W-M,21,{align:"right"});
+  let y=42;const kv=(k,v)=>{if(!v)return;F("bold");doc.setFontSize(10.5);doc.text(k,M,y);F();doc.text(doc.splitTextToSize(String(v),W-2*M-32),M+32,y);y+=6.5};
+  kv("Sayın",T.musteri);kv("İş / proje",T.is||p.name);kv("Soket sayısı",X.n+" adet, "+p.types.length+" tip");if(teklif&&T.gun)kv("Geçerlilik",T.gun+" gün");
+  y+=3;const pr=T.fiyat,th={font:"HG",fontStyle:"bold",fillColor:[18,18,17],textColor:[255,230,0]},bs={font:"HG",fontSize:9.5,cellPadding:2.2,lineColor:[216,216,212],lineWidth:.2};
+  const H=(t)=>{if(y>255){doc.addPage();y=20}F("bold");doc.setFontSize(12.5);doc.text(t,M,y);y+=3};
+  if(T.tipler){H("Soket tipleri");
+    at({startY:y,margin:{left:M,right:M},styles:bs,headStyles:th,theme:"grid",
+      head:[pr?["Tip","Ölçü / açıklama","Adet","1 soket","Toplam"]:["Tip","Ölçü / açıklama","Adet","Beton m³","Demir kg"]],
+      body:p.types.map(t=>{const o=one(t,X.pr);return pr?[t.name,t.note||"",nf(t.n,0),tl(o),tl(o*t.n)]:[t.name,t.note||"",nf(t.n,0),nf(t.beton),nf(t.q12+t.q14+t.q16)]}),
+      columnStyles:{2:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});y=doc.lastAutoTable.finalY+9}
+  const q=X.q,P2=X.pr,kg=q.q12+q.q14+q.q16;
+  if(T.metraj){H("Toplam metraj");
+    const rows=[["Beton",q.beton,"m³",P2.beton],["Demir Q12",q.q12,"kg",P2.demir],["Demir Q14",q.q14,"kg",P2.demir]];if(q.q16)rows.push(["Demir Q16",q.q16,"kg",P2.demir]);
+    rows.push(["Kalıp işçiliği",q.kalip,"m²",P2.kalip],["Soket kova boyu",X.n,"adet",P2.kova],["Demir işçiliği",kg,"kg",P2.diss],["Beton dökümü",q.beton,"m³",P2.bdok]);
+    at({startY:y,margin:{left:M,right:M},styles:bs,headStyles:th,theme:"grid",head:[pr?["Kalem","Miktar","Birim","Birim fiyat","Tutar"]:["Kalem","Miktar","Birim"]],
+      body:rows.map(r=>pr?[r[0],nf(r[1]),r[2],tl(r[3]),tl(r[1]*r[3])]:[r[0],nf(r[1]),r[2]]),columnStyles:{1:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});y=doc.lastAutoTable.finalY+6}
+  if(pr){const k=T.kdv||0,kd=X.tot*k/100,rows=[["Ara toplam",tl(X.tot)]];if(k)rows.push(["KDV %"+nf(k,0),tl(kd)]);rows.push(["GENEL TOPLAM",tl(X.tot+kd)]);
+    if(y>250){doc.addPage();y=20}
+    at({startY:y,margin:{left:W-M-92,right:M},theme:"plain",styles:{font:"HG",fontSize:10.5,cellPadding:2},body:rows,columnStyles:{0:{fontStyle:"bold"},1:{halign:"right"}},
+      didParseCell:d=>{if(d.row.index===rows.length-1){d.cell.styles.fillColor=[255,230,0];d.cell.styles.fontStyle="bold";d.cell.styles.fontSize=12.5}}});y=doc.lastAutoTable.finalY+9}
+  if(T.olcu){const a=await svgPng($("svS")),b=await svgPng($("svP")),h=hcalc(),d=S.h.dims;
+    if(y>170){doc.addPage();y=20}H("Ölçü hesabı (1 soket)");y+=2;const iw=(W-2*M-6)/2;
+    if(a)doc.addImage(a.d,"PNG",M,y,iw,iw*a.r);if(b)doc.addImage(b.d,"PNG",M+iw+6,y,iw,iw*b.r);y+=Math.max(a?iw*a.r:0,b?iw*b.r:0)+4;
+    const body=[["Temel A × B × E",cm(d.A)+" × "+cm(d.B)+" × "+cm(d.E)+" cm"],["Soket F × F1",cm(d.F)+" × "+cm(d.F1)+" cm"],["Soket yüksekliği",cm(d.C)+" + "+cm(h.D||d.D)+" = "+cm(d.Y)+" cm"],["Kova H × H1",cm(d.H)+" × "+cm(d.H1)+" cm"],["Beton",nf(h.beton,3)+" m³"],["Kalıp",nf(h.kalip)+" m²"]];
+    Object.keys(h.byD).sort((x,z)=>x-z).forEach(k=>{if(h.byD[k]>0)body.push(["Demir Ø"+k,nf(h.byD[k])+" kg"])});body.push(["Demir toplam",nf(h.kg)+" kg"]);
+    if(y>230){doc.addPage();y=20}
+    at({startY:y,margin:{left:M,right:M},styles:bs,theme:"grid",body,columnStyles:{0:{fontStyle:"bold",cellWidth:60},1:{halign:"right"}}});y=doc.lastAutoTable.finalY+9}
+  if(T.not){H("Notlar ve şartlar");y+=3;F();doc.setFontSize(10);const ln=doc.splitTextToSize(T.not,W-2*M);
+    ln.forEach(l=>{if(y>280){doc.addPage();y=20}doc.text(l,M,y);y+=5});y+=4}
+  if(teklif){if(y>255){doc.addPage();y=20}y+=8;F("bold");doc.setFontSize(10);doc.text("Teklif veren",M+20,y,{align:"center"});doc.text("Onay (müşteri)",W-M-25,y,{align:"center"});
+    doc.setDrawColor(150);doc.line(M,y+16,M+45,y+16);doc.line(W-M-50,y+16,W-M,y+16)}
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);F();doc.setFontSize(8.5);doc.setTextColor(120);doc.text(`${title} · ${T.no} · Sayfa ${i}/${n}`,W/2,290,{align:"center"})}
+  return doc.output("arraybuffer");
+}
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function b64(ab){let s="",u=new Uint8Array(ab);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function deliver(ab,name){
+  if(window.AndroidBridge){window.AndroidBridge.sharePdf(b64(ab),name);return "Paylaşım menüsü açıldı."}
+  if(window.desktopBridge){const r=await window.desktopBridge.savePdf(ab,name);return r?"Kaydedildi: "+r:"Kaydetmekten vazgeçildi."}
+  if(DL){try{await DL.save({filename:name,data:new Blob([ab],{type:"application/pdf"})});return "PDF kaydedildi."}catch(e){if(e&&e.code==="declined")return "Vazgeçildi.";}}
+  const file=new File([ab],name,{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return "Paylaşıldı."}}catch(e){if(e&&e.name==="AbortError")return "Vazgeçildi."}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();return "PDF indirildi."}
+$("mkpdf").onclick=async()=>{const b=$("mkpdf");b.disabled=true;$("pmsg").textContent="PDF hazırlanıyor…";
+  try{const ab=await makePdf(),T=S.tk,nm=((T.tur==="teklif"?"Teklif ":"Analiz ")+T.no+" "+(T.is||P().name)).replace(/[^\p{L}\p{N} _-]/gu,"").replace(/\s+/g," ").trim()+".pdf";
+    $("pmsg").textContent=await deliver(ab,nm)}catch(e){$("pmsg").textContent="PDF oluşturulamadı: "+(e&&e.message||e)}b.disabled=false};
 function setList(L){list=L;$("sA").setAttribute("aria-pressed",L==="A");$("sB").setAttribute("aria-pressed",L==="B");update()}
 $("sA").onclick=()=>setList("A");$("sB").onclick=()=>setList("B");
 $("copy").onclick=async()=>{const p=P(),X=proj(p,list);
@@ -378,7 +486,7 @@ fields($("dK"),S.h.dims,{H:"H – en",H1:"H1 – boy",C:"C – derinlik"},update
 $("yin").value=sv(S.h.dims.Y);
 $("yin").oninput=e=>{S.h.dims.Y=num(e.target.value);update()};
 fields($("pM"),S.h.p,{beton:"Beton (TL/m³)",demir:"Demir (TL/kg)",kalip:"Kalıp işç. (TL/m²)",kova:"Kova boyu çanak (TL)",kovaAdet:"Kova adedi",diss:"Demir işç. (TL/kg)",biss:"Beton işç. (TL/m³)"},update);
-drawBars();drawAll();
+drawBars();drawAll();tkInit();
 }
 </script>
 </body>

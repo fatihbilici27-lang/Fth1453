@@ -1,7 +1,7 @@
 {
   "name": "soket-hesabi",
   "productName": "Soket Hesabi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Soket metraj ve maliyet hesabi",
   "main": "main.js",
   "author": "Soket Hesabi",
@@ -17,7 +17,9 @@
     "productName": "Soket Hesabi",
     "files": [
       "main.js",
-      "index.html"
+      "preload.js",
+      "index.html",
+      "js/**"
     ],
     "directories": {
       "output": "dist"
